@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Casa Marfil — Sitio Estático Editorial",
+  "short_name": "Casa Marfil",
+  "description": "Sitio web estático de negocio con fotografía editorial, diseño adaptativo automático y reservas por canales externos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#3d5245",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

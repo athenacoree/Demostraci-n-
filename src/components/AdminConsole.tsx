@@ -3,13 +3,10 @@ import {
   ArrowLeft,
   Check,
   Download,
-  ExternalLink,
+  FileCode2,
   ImagePlus,
-  KeyRound,
-  Lock,
-  LogOut,
   Plus,
-  Save,
+  RotateCcw,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -30,246 +27,116 @@ import {
   OfferingCategory,
   OfferingItem,
   PaletteId,
-  ReservationRecord,
-  ReservationStatus,
 } from '../types/template';
 import {
-  RESERVATION_STATUS_LABELS,
-  exportTemplateJson,
+  exportProjectConfigJson,
   formatCurrency,
-  formatDateSpanish,
+  formatFileSize,
 } from '../utils/formatters';
+import { compressFileToDataUrl } from '../utils/imageOptimizer';
+import { downloadStandaloneStaticSite } from '../utils/staticExporter';
 
-type AdminTab = 'reservations' | 'business' | 'offerings' | 'design' | 'form';
+type EditorTab = 'business' | 'offerings' | 'design' | 'channels' | 'export';
 
 interface AdminConsoleProps {
   template: BusinessTemplate;
   designReport: AdaptiveDesignReport;
   onExitToPublic: () => void;
-  onTemplateSaved: (next: BusinessTemplate) => void;
+  onChangeTemplate: (next: BusinessTemplate) => void;
+  onResetTemplate: () => void;
 }
 
 export const AdminConsole: React.FC<AdminConsoleProps> = ({
   template,
   designReport,
   onExitToPublic,
-  onTemplateSaved,
+  onChangeTemplate,
+  onResetTemplate,
 }) => {
-  // Opaque Bearer token kept strictly in React memory (never persisted to localStorage)
-  const [authToken, setAuthToken] = useState<string | null>(null);
-  const [usingEnvOverride, setUsingEnvOverride] = useState(false);
-  const [usingDefaultBootstrap, setUsingDefaultBootstrap] = useState(false);
-
-  const [passwordInput, setPasswordInput] = useState('');
-  const [loginError, setLoginError] = useState<string | null>(null);
-  const [loggingIn, setLoggingIn] = useState(false);
-
-  const [activeTab, setActiveTab] = useState<AdminTab>('reservations');
-  const [draft, setDraft] = useState<BusinessTemplate>(template);
-  const [reservations, setReservations] = useState<ReservationRecord[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<EditorTab>('business');
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Webhook probe
-  const [testingWebhook, setTestingWebhook] = useState(false);
-  const [webhookTestMsg, setWebhookTestMsg] = useState<string | null>(null);
-
-  // Password change
-  const [newPassword, setNewPassword] = useState('');
-  const [passwordMsg, setPasswordMsg] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [lastExportSize, setLastExportSize] = useState<string | null>(null);
 
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setDraft(template);
-  }, [template]);
-
-  const loadAdminData = async (token: string) => {
-    const res = await fetch('/api/admin/template', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.status === 401) {
-      setAuthToken(null);
-      setLoginError('Tu sesión expiró. Inicia sesión de nuevo.');
-      return;
-    }
-    const data = await res.json();
-    if (data?.template) {
-      setDraft(data.template as BusinessTemplate);
-      onTemplateSaved(data.template as BusinessTemplate);
-    }
-    if (Array.isArray(data?.reservations)) {
-      setReservations(data.reservations as ReservationRecord[]);
-    }
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError(null);
-    setLoggingIn(true);
-    try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: passwordInput }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.token) {
-        setLoginError(data?.error || 'Contraseña incorrecta.');
-        return;
-      }
-      setAuthToken(data.token);
-      setUsingEnvOverride(Boolean(data.usingEnvOverride));
-      setUsingDefaultBootstrap(Boolean(data.usingDefaultBootstrap));
-      setPasswordInput('');
-      await loadAdminData(data.token);
-    } catch {
-      setLoginError('No se pudo conectar con el servidor de autenticación.');
-    } finally {
-      setLoggingIn(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    if (authToken) {
-      await fetch('/api/admin/logout', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}` },
-      }).catch(() => {});
-    }
-    setAuthToken(null);
-    setReservations([]);
-    onExitToPublic();
-  };
-
-  const handleSaveTemplate = async () => {
-    if (!authToken) return;
-    setSaving(true);
-    setSaveMessage(null);
+    setStatusMessage(null);
     setErrorMessage(null);
-    try {
-      const res = await fetch('/api/admin/template', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({ template: draft }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErrorMessage(data?.error || 'No se pudieron guardar los cambios.');
-        return;
-      }
-      onTemplateSaved(draft);
-      setSaveMessage('Cambios publicados correctamente en el servidor.');
-    } catch {
-      setErrorMessage('Error de red al guardar los cambios.');
-    } finally {
-      setSaving(false);
-    }
-  };
+  }, [activeTab]);
 
-  const uploadImageToServer = async (file: File): Promise<string | null> => {
-    if (!authToken || !file.type.startsWith('image/')) return null;
-    const dataUrl = await new Promise<string | null>((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(file);
-    });
-    if (!dataUrl) return null;
-
-    const res = await fetch('/api/admin/upload', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify({ dataUrl }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data?.url) {
-      setErrorMessage(data?.error || 'No se pudo subir la imagen.');
-      return null;
-    }
-    return data.url as string;
-  };
-
-  const handleUpdateReservation = async (
-    id: string,
-    patch: { status?: ReservationStatus; businessNote?: string }
+  const updateProfile = <K extends keyof BusinessTemplate['profile']>(
+    key: K,
+    val: BusinessTemplate['profile'][K]
   ) => {
-    if (!authToken) return;
-    const res = await fetch(`/api/admin/reservations/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify(patch),
+    onChangeTemplate({
+      ...template,
+      profile: { ...template.profile, [key]: val },
     });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && data?.reservation) {
-      setReservations((prev) =>
-        prev.map((r) => (r.id === id ? (data.reservation as ReservationRecord) : r))
-      );
-    }
   };
 
-  const handleDeleteReservation = async (id: string) => {
-    if (!authToken) return;
-    const res = await fetch(`/api/admin/reservations/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${authToken}` },
-    });
-    if (res.ok) {
-      setReservations((prev) => prev.filter((r) => r.id !== id));
-    }
-  };
-
-  const handleTestWebhook = async () => {
-    if (!authToken) return;
-    setTestingWebhook(true);
-    setWebhookTestMsg(null);
-    try {
-      const res = await fetch('/api/admin/test-webhook', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
+  const updateChannel = <
+    K extends keyof BusinessTemplate['profile']['externalChannels']
+  >(
+    key: K,
+    val: BusinessTemplate['profile']['externalChannels'][K]
+  ) => {
+    onChangeTemplate({
+      ...template,
+      profile: {
+        ...template.profile,
+        externalChannels: {
+          ...template.profile.externalChannels,
+          [key]: val,
         },
-        body: JSON.stringify({ webhookUrl: draft.profile.webhookUrl }),
-      });
-      const data = await res.json().catch(() => ({}));
-      setWebhookTestMsg(data?.message || data?.error || 'No se pudo probar el webhook.');
+      },
+    });
+  };
+
+  const updateOffering = (id: string, patch: Partial<OfferingItem>) => {
+    onChangeTemplate({
+      ...template,
+      offerings: template.offerings.map((item) => {
+        if (item.id !== id) return item;
+        const merged = { ...item, ...patch };
+        if (patch.price !== undefined) {
+          merged.priceLabel = formatCurrency(patch.price, template.profile.currencySymbol);
+        }
+        return merged;
+      }),
+    });
+  };
+
+  const handleCompressUpload = async (
+    file: File | undefined,
+    onDone: (dataUrl: string) => void
+  ) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    try {
+      const compressed = await compressFileToDataUrl(file, 1100, 0.8);
+      onDone(compressed);
+      setStatusMessage('Imagen optimizada e incrustada en el proyecto local.');
     } catch {
-      setWebhookTestMsg('Error de conexión al probar el webhook.');
-    } finally {
-      setTestingWebhook(false);
+      setErrorMessage('No se pudo procesar la imagen seleccionada.');
     }
   };
 
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!authToken) return;
-    setPasswordMsg(null);
-    const res = await fetch('/api/admin/change-password', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify({ newPassword }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) {
-      setPasswordMsg('Contraseña actualizada correctamente.');
-      setUsingDefaultBootstrap(false);
-      setNewPassword('');
-    } else {
-      setPasswordMsg(data?.error || 'No se pudo cambiar la contraseña.');
+  const handleExportStandalone = async () => {
+    setExporting(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const html = await downloadStandaloneStaticSite(template, designReport);
+      const sizeBytes = new Blob([html]).size;
+      setLastExportSize(formatFileSize(sizeBytes));
+      setStatusMessage(
+        `Sitio estático exportado como index.html (${formatFileSize(sizeBytes)}). No incluye el editor ni requiere servidor.`
+      );
+    } catch {
+      setErrorMessage('No se pudo generar el archivo estático.');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -279,121 +146,20 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
     color: 'var(--ink)',
   };
 
-  // --- Password Login Gate ---
-  if (!authToken) {
-    return (
-      <div
-        className="flex min-h-screen items-center justify-center px-5 py-12"
-        style={{ backgroundColor: 'var(--canvas)', color: 'var(--ink)' }}
-      >
-        <div
-          className="modal-reveal w-full max-w-md rounded-[32px] p-8 sm:p-10"
-          style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--border)',
-            boxShadow: 'var(--shadow-soft)',
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <Lock className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-            <button
-              type="button"
-              onClick={onExitToPublic}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium hover:underline"
-              style={{ color: 'var(--ink-muted)' }}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Volver al sitio
-            </button>
-          </div>
-
-          <h1 className="font-display mt-6 text-3xl font-normal tracking-tight">
-            Acceso privado
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
-            Panel de administración de {template.profile.name}. La verificación se realiza directamente en el servidor.
-          </p>
-
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
-            <div>
-              <label htmlFor="admin-pass" className="mb-1.5 block text-xs font-semibold">
-                Contraseña
-              </label>
-              <input
-                id="admin-pass"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Introduce tu contraseña"
-                className="w-full rounded-2xl px-4 py-3 text-sm outline-none"
-                style={inputStyle}
-              />
-            </div>
-
-            {loginError && (
-              <p role="alert" className="text-xs font-medium text-red-700 dark:text-red-400">
-                {loginError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loggingIn}
-              className="w-full cursor-pointer rounded-full px-6 py-3 text-sm font-semibold transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
-              style={{
-                backgroundColor: 'var(--accent)',
-                color: 'var(--accent-ink)',
-              }}
-            >
-              {loggingIn ? 'Verificando...' : 'Entrar al panel'}
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
-  // --- Authenticated Private Admin Console ---
-  const tabs: { id: AdminTab; label: string }[] = [
-    { id: 'reservations', label: `Solicitudes (${reservations.length})` },
+  const tabs: { id: EditorTab; label: string }[] = [
     { id: 'business', label: 'Negocio' },
     { id: 'offerings', label: 'Servicios y fotos' },
     { id: 'design', label: 'Diseño adaptativo' },
-    { id: 'form', label: 'Formulario y acceso' },
+    { id: 'channels', label: 'Canales y formulario' },
+    { id: 'export', label: 'Exportar sitio' },
   ];
-
-  const updateProfile = <K extends keyof BusinessTemplate['profile']>(
-    key: K,
-    val: BusinessTemplate['profile'][K]
-  ) => {
-    setDraft((prev) => ({
-      ...prev,
-      profile: { ...prev.profile, [key]: val },
-    }));
-  };
-
-  const updateOffering = (id: string, patch: Partial<OfferingItem>) => {
-    setDraft((prev) => ({
-      ...prev,
-      offerings: prev.offerings.map((item) => {
-        if (item.id !== id) return item;
-        const merged = { ...item, ...patch };
-        if (patch.price !== undefined) {
-          merged.priceLabel = formatCurrency(patch.price, prev.profile.currencySymbol);
-        }
-        return merged;
-      }),
-    }));
-  };
 
   return (
     <div
       className="min-h-screen"
       style={{ backgroundColor: 'var(--canvas)', color: 'var(--ink)' }}
     >
-      {/* Admin Top Header */}
+      {/* Editor Header */}
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-xl"
         style={{
@@ -410,46 +176,37 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               style={{ color: 'var(--ink-muted)' }}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Ver sitio público
+              Vista previa pública
             </button>
             <span aria-hidden="true" style={{ color: 'var(--border)' }}>|</span>
             <h1 className="font-display text-lg font-medium">
-              Administración · {draft.profile.name}
+              Editor local · {template.profile.name}
             </h1>
           </div>
 
           <div className="flex items-center gap-2.5">
-            {activeTab !== 'reservations' && (
-              <button
-                type="button"
-                onClick={handleSaveTemplate}
-                disabled={saving}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold transition-transform hover:scale-[1.02] disabled:opacity-60"
-                style={{
-                  backgroundColor: 'var(--accent)',
-                  color: 'var(--accent-ink)',
-                }}
-              >
-                <Save className="h-3.5 w-3.5" />
-                {saving ? 'Guardando...' : 'Guardar y publicar'}
-              </button>
-            )}
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => exportProjectConfigJson(template)}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium"
-              style={{
-                backgroundColor: 'var(--surface-subtle)',
-                color: 'var(--ink)',
-              }}
+              style={{ backgroundColor: 'var(--surface-subtle)', color: 'var(--ink)' }}
             >
-              <LogOut className="h-3.5 w-3.5" />
-              Salir
+              <Download className="h-3.5 w-3.5" />
+              Guardar JSON
+            </button>
+            <button
+              type="button"
+              onClick={handleExportStandalone}
+              disabled={exporting}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold transition-transform hover:scale-[1.02] disabled:opacity-60"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+            >
+              <FileCode2 className="h-3.5 w-3.5" />
+              {exporting ? 'Exportando...' : 'Exportar sitio estático'}
             </button>
           </div>
         </div>
 
-        {/* Admin Tabs */}
         <div className="mx-auto flex max-w-[1200px] gap-1.5 overflow-x-auto px-5 pb-3 sm:px-8">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
@@ -457,11 +214,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setSaveMessage(null);
-                  setErrorMessage(null);
-                }}
+                onClick={() => setActiveTab(tab.id)}
                 className="cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-all"
                 style={{
                   backgroundColor: active ? 'var(--accent)' : 'var(--surface-subtle)',
@@ -476,20 +229,20 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
       </header>
 
       <main className="mx-auto max-w-[1200px] px-5 py-8 sm:px-8 sm:py-10">
-        {usingDefaultBootstrap && (
-          <div
-            className="mb-6 rounded-2xl px-4 py-3 text-xs"
-            style={{
-              backgroundColor: 'rgba(180, 110, 30, 0.1)',
-              border: '1px solid rgba(180, 110, 30, 0.25)',
-            }}
-          >
-            Estás usando la contraseña inicial temporal. Te recomendamos cambiarla en la pestaña{' '}
-            <strong>Formulario y acceso</strong> o definir <code>ADMIN_PASSWORD</code> antes de compartir el sitio.
-          </div>
-        )}
+        <div
+          className="mb-6 rounded-2xl px-4 py-3 text-xs leading-relaxed"
+          style={{
+            backgroundColor: 'var(--surface)',
+            border: '1px solid var(--border)',
+            color: 'var(--ink-muted)',
+          }}
+        >
+          Modo editor local (sin servidor): los cambios se guardan en este navegador y en archivos JSON que puedes descargar. Al pulsar{' '}
+          <strong style={{ color: 'var(--ink)' }}>Exportar sitio estático</strong> se descarga un{' '}
+          <code>index.html</code> completamente independiente y sin el editor.
+        </div>
 
-        {saveMessage && (
+        {statusMessage && (
           <div
             className="mb-6 flex items-center gap-2 rounded-2xl px-4 py-3 text-xs font-medium"
             style={{
@@ -498,8 +251,8 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               border: '1px solid var(--border)',
             }}
           >
-            <Check className="h-4 w-4" />
-            {saveMessage}
+            <Check className="h-4 w-4 shrink-0" />
+            <span>{statusMessage}</span>
           </div>
         )}
 
@@ -516,142 +269,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           </div>
         )}
 
-        {/* TAB 1: REAL RESERVATIONS */}
-        {activeTab === 'reservations' && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="font-display text-2xl font-normal">
-                  Solicitudes reales recibidas
-                </h2>
-                <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
-                  Al cambiar el estado o añadir una nota, el cliente podrá verlo al instante usando su código de seguimiento.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => loadAdminData(authToken)}
-                className="cursor-pointer rounded-full px-4 py-2 text-xs font-medium"
-                style={{ backgroundColor: 'var(--surface-subtle)' }}
-              >
-                Actualizar lista
-              </button>
-            </div>
-
-            {reservations.length === 0 ? (
-              <div
-                className="rounded-3xl p-12 text-center text-sm"
-                style={{
-                  backgroundColor: 'var(--surface)',
-                  border: '1px solid var(--border)',
-                  color: 'var(--ink-muted)',
-                }}
-              >
-                Todavía no se han recibido reservas ni pedidos desde la página pública.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {reservations.map((rec) => (
-                  <div
-                    key={rec.id}
-                    className="space-y-4 rounded-3xl p-6"
-                    style={{
-                      backgroundColor: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                    }}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                          <span className="font-mono-tabular font-semibold" style={{ color: 'var(--ink)' }}>
-                            {rec.trackingCode}
-                          </span>
-                          <span>·</span>
-                          <span>{rec.mode === 'reservation' ? 'Reserva' : 'Pedido'}</span>
-                          <span>·</span>
-                          <span>{RESERVATION_STATUS_LABELS[rec.status]}</span>
-                        </div>
-                        <h3 className="font-display mt-1 text-2xl font-normal">
-                          {rec.offeringTitle}
-                        </h3>
-                        <p className="mt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                          {rec.customerName} · {rec.customerPhone}
-                          {rec.customerEmail ? ` · ${rec.customerEmail}` : ''}
-                        </p>
-                        <p className="mt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                          {formatDateSpanish(rec.date)} · {rec.time} · Cantidad: {rec.quantity} ·{' '}
-                          {formatCurrency(rec.estimatedTotal, rec.currencySymbol)}
-                        </p>
-                        {rec.notes && (
-                          <p className="mt-2 text-xs" style={{ color: 'var(--ink)' }}>
-                            Notas del cliente: {rec.notes}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <select
-                          aria-label="Estado de la reserva"
-                          value={rec.status}
-                          onChange={(e) =>
-                            handleUpdateReservation(rec.id, {
-                              status: e.target.value as ReservationStatus,
-                            })
-                          }
-                          className="rounded-xl px-3 py-2 text-xs font-medium outline-none"
-                          style={inputStyle}
-                        >
-                          <option value="received">Solicitud recibida</option>
-                          <option value="confirmed">Confirmada por el negocio</option>
-                          <option value="completed">Completada</option>
-                          <option value="cancelled">Cancelada / no disponible</option>
-                        </select>
-
-                        <a
-                          href={rec.whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold"
-                          style={{
-                            backgroundColor: 'var(--surface-subtle)',
-                            color: 'var(--ink)',
-                          }}
-                        >
-                          WhatsApp
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-
-                        <button
-                          type="button"
-                          aria-label={`Eliminar ${rec.trackingCode}`}
-                          onClick={() => handleDeleteReservation(rec.id)}
-                          className="cursor-pointer rounded-xl p-2 opacity-65 hover:opacity-100"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <input
-                        type="text"
-                        defaultValue={rec.businessNote}
-                        placeholder="Escribe una respuesta o confirmación visible para el cliente..."
-                        onBlur={(e) =>
-                          handleUpdateReservation(rec.id, { businessNote: e.target.value })
-                        }
-                        className="flex-1 rounded-xl px-3.5 py-2 text-xs outline-none"
-                        style={inputStyle}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 2: BUSINESS IDENTITY & INTEGRATIONS */}
+        {/* TAB 1: BUSINESS IDENTITY */}
         {activeTab === 'business' && (
           <div
             className="grid grid-cols-1 gap-5 rounded-3xl p-6 sm:grid-cols-2 sm:p-8"
@@ -661,7 +279,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <label className="mb-1.5 block text-xs font-semibold">Nombre del negocio</label>
               <input
                 type="text"
-                value={draft.profile.name}
+                value={template.profile.name}
                 onChange={(e) => updateProfile('name', e.target.value)}
                 className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
@@ -670,10 +288,10 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold">
-                Tipo de establecimiento (guía el diseño automático)
+                Tipo de establecimiento (guía el diseño adaptativo)
               </label>
               <select
-                value={draft.profile.businessType}
+                value={template.profile.businessType}
                 onChange={(e) => updateProfile('businessType', e.target.value as BusinessType)}
                 className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
@@ -690,7 +308,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <label className="mb-1.5 block text-xs font-semibold">Titular principal</label>
               <input
                 type="text"
-                value={draft.profile.headlinePrimary}
+                value={template.profile.headlinePrimary}
                 onChange={(e) => updateProfile('headlinePrimary', e.target.value)}
                 className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
@@ -701,7 +319,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <label className="mb-1.5 block text-xs font-semibold">Titular en cursiva</label>
               <input
                 type="text"
-                value={draft.profile.headlineAccent}
+                value={template.profile.headlineAccent}
                 onChange={(e) => updateProfile('headlineAccent', e.target.value)}
                 className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
@@ -712,7 +330,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <label className="mb-1.5 block text-xs font-semibold">Subtítulo / especialidad</label>
               <input
                 type="text"
-                value={draft.profile.subtitle}
+                value={template.profile.subtitle}
                 onChange={(e) => updateProfile('subtitle', e.target.value)}
                 className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
@@ -723,7 +341,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <label className="mb-1.5 block text-xs font-semibold">Descripción breve (portada)</label>
               <textarea
                 rows={2}
-                value={draft.profile.description}
+                value={template.profile.description}
                 onChange={(e) => updateProfile('description', e.target.value)}
                 className="w-full resize-none rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
@@ -734,7 +352,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <label className="mb-1.5 block text-xs font-semibold">Historia del establecimiento</label>
               <textarea
                 rows={3}
-                value={draft.profile.aboutStory}
+                value={template.profile.aboutStory}
                 onChange={(e) => updateProfile('aboutStory', e.target.value)}
                 className="w-full resize-none rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
@@ -745,7 +363,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <label className="mb-1.5 block text-xs font-semibold">Dirección</label>
               <input
                 type="text"
-                value={draft.profile.location}
+                value={template.profile.location}
                 onChange={(e) => updateProfile('location', e.target.value)}
                 className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
@@ -756,30 +374,8 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <label className="mb-1.5 block text-xs font-semibold">Horario</label>
               <input
                 type="text"
-                value={draft.profile.hours}
+                value={template.profile.hours}
                 onChange={(e) => updateProfile('hours', e.target.value)}
-                className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
-                style={inputStyle}
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold">WhatsApp del negocio</label>
-              <input
-                type="text"
-                value={draft.profile.whatsappPhone}
-                onChange={(e) => updateProfile('whatsappPhone', e.target.value)}
-                className="font-mono-tabular w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
-                style={inputStyle}
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold">Correo de contacto</label>
-              <input
-                type="email"
-                value={draft.profile.contactEmail}
-                onChange={(e) => updateProfile('contactEmail', e.target.value)}
                 className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
               />
@@ -789,17 +385,17 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               <label className="mb-1.5 block text-xs font-semibold">Moneda</label>
               <input
                 type="text"
-                value={draft.profile.currencySymbol}
+                value={template.profile.currencySymbol}
                 onChange={(e) => {
                   const sym = e.target.value || '€';
-                  setDraft((prev) => ({
-                    ...prev,
-                    profile: { ...prev.profile, currencySymbol: sym },
-                    offerings: prev.offerings.map((o) => ({
+                  onChangeTemplate({
+                    ...template,
+                    profile: { ...template.profile, currencySymbol: sym },
+                    offerings: template.offerings.map((o) => ({
                       ...o,
                       priceLabel: formatCurrency(o.price, sym),
                     })),
-                  }));
+                  });
                 }}
                 className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
                 style={inputStyle}
@@ -808,83 +404,63 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
 
             <div>
               <span className="mb-1.5 block text-xs font-semibold">Logotipo (opcional)</span>
-              <label
-                className="inline-flex cursor-pointer items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-medium"
-                style={{ backgroundColor: 'var(--surface-subtle)' }}
-              >
-                <ImagePlus className="h-4 w-4" />
-                {draft.profile.logoUrl ? 'Cambiar logotipo' : 'Subir logotipo'}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const url = await uploadImageToServer(file);
-                    if (url) updateProfile('logoUrl', url);
-                  }}
-                />
-              </label>
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-semibold">
-                Webhook externo para recibir solicitudes (Make / Zapier / n8n)
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  type="url"
-                  value={draft.profile.webhookUrl}
-                  onChange={(e) => updateProfile('webhookUrl', e.target.value)}
-                  placeholder="https://hook.eu1.make.com/..."
-                  className="flex-1 rounded-2xl px-4 py-2.5 text-sm outline-none"
-                  style={inputStyle}
-                />
-                <button
-                  type="button"
-                  disabled={testingWebhook}
-                  onClick={handleTestWebhook}
-                  className="cursor-pointer rounded-2xl px-4 py-2.5 text-xs font-semibold whitespace-nowrap"
+              <div className="flex items-center gap-2">
+                <label
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-medium"
                   style={{ backgroundColor: 'var(--surface-subtle)' }}
                 >
-                  {testingWebhook ? 'Probando...' : 'Probar conexión'}
-                </button>
+                  <ImagePlus className="h-4 w-4" />
+                  {template.profile.logoUrl ? 'Cambiar' : 'Subir logo'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) =>
+                      handleCompressUpload(e.target.files?.[0], (url) =>
+                        updateProfile('logoUrl', url)
+                      )
+                    }
+                  />
+                </label>
+                {template.profile.logoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => updateProfile('logoUrl', '')}
+                    className="cursor-pointer text-xs underline"
+                    style={{ color: 'var(--ink-muted)' }}
+                  >
+                    Quitar
+                  </button>
+                )}
               </div>
-              {webhookTestMsg && (
-                <p className="mt-1.5 text-xs" style={{ color: 'var(--ink-muted)' }}>
-                  {webhookTestMsg}
-                </p>
-              )}
             </div>
           </div>
         )}
 
-        {/* TAB 3: OFFERINGS & PHOTOS */}
+        {/* TAB 2: OFFERINGS & LOCAL OPTIMIZED PHOTOS */}
         {activeTab === 'offerings' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
-                Las fotografías subidas aquí se almacenan en el servidor y el sistema adaptativo actualiza la paleta automáticamente.
+                Las imágenes se redimensionan y optimizan localmente para mantener la exportación ligera y rápida en Android.
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  const id = `oferta-${Date.now()}`;
-                  setDraft((prev) => ({
-                    ...prev,
+                onClick={() =>
+                  onChangeTemplate({
+                    ...template,
                     offerings: [
-                      ...prev.offerings,
+                      ...template.offerings,
                       {
-                        id,
+                        id: `oferta-${Date.now()}`,
                         title: 'Nuevo servicio',
                         category: 'Experiencias',
                         shortNote: 'Descripción breve visible en la tarjeta',
                         description: 'Detalle completo del servicio o producto.',
                         price: 45,
-                        priceLabel: formatCurrency(45, prev.profile.currencySymbol),
+                        priceLabel: formatCurrency(45, template.profile.currencySymbol),
                         durationOrUnit: 'Por sesión',
-                        imageUrl: prev.offerings[0]?.imageUrl ?? '',
+                        imageUrl: template.offerings[0]?.imageUrl ?? '',
                         imageAlt: 'Fotografía de servicio',
                         bubbleSize: 'md',
                         bookingMode: 'reservation',
@@ -892,8 +468,8 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                         fallbackColor: '#8d9689',
                       },
                     ],
-                  }));
-                }}
+                  })
+                }
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
                 style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
               >
@@ -902,7 +478,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               </button>
             </div>
 
-            {draft.offerings.map((item) => (
+            {template.offerings.map((item) => (
               <div
                 key={item.id}
                 className="grid grid-cols-1 gap-4 rounded-3xl p-5 sm:grid-cols-12"
@@ -921,18 +497,17 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                         className="h-full w-full object-cover"
                       />
                     )}
-                    <label className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/40 text-xs font-medium text-white opacity-0 transition-opacity hover:opacity-100">
+                    <label className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/45 text-xs font-medium text-white opacity-0 transition-opacity hover:opacity-100">
                       Cambiar foto
                       <input
                         type="file"
-                        accept="image/png,image/jpeg,image/webp"
+                        accept="image/*"
                         className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const url = await uploadImageToServer(file);
-                          if (url) updateOffering(item.id, { imageUrl: url, imageAlt: item.title });
-                        }}
+                        onChange={(e) =>
+                          handleCompressUpload(e.target.files?.[0], (url) =>
+                            updateOffering(item.id, { imageUrl: url, imageAlt: item.title })
+                          )
+                        }
                       />
                     </label>
                   </div>
@@ -950,10 +525,10 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                     <button
                       type="button"
                       onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          offerings: prev.offerings.filter((o) => o.id !== item.id),
-                        }))
+                        onChangeTemplate({
+                          ...template,
+                          offerings: template.offerings.filter((o) => o.id !== item.id),
+                        })
                       }
                       className="cursor-pointer p-2 opacity-60 hover:opacity-100"
                     >
@@ -1019,7 +594,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           </div>
         )}
 
-        {/* TAB 4: PRIVATE ADAPTIVE DESIGN ENGINE */}
+        {/* TAB 3: ADAPTIVE DESIGN DIAGNOSTICS */}
         {activeTab === 'design' && (
           <div className="space-y-6">
             <div
@@ -1027,7 +602,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
               style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)' }}
             >
               <h2 className="font-display text-2xl font-normal">
-                Diagnóstico automático del sistema visual
+                Diagnóstico del diseño automático
               </h2>
               <p className="mt-2 text-sm" style={{ color: 'var(--ink-muted)' }}>
                 {designReport.reasoningSummary}
@@ -1059,7 +634,7 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   </p>
                 </div>
                 <div className="rounded-2xl p-4" style={{ backgroundColor: 'var(--canvas)' }}>
-                  <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>Imágenes analizadas</p>
+                  <p className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>Fotos analizadas</p>
                   <p className="font-mono-tabular mt-2 text-base font-medium">
                     {designReport.analyzedImagesCount}
                   </p>
@@ -1075,36 +650,36 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                 <div>
                   <p className="text-sm font-semibold">Adaptación automática activa</p>
                   <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
-                    Genera paleta, iluminación ambiental, tipografía y movimiento automáticamente. Los visitantes nunca ven estos selectores.
+                    Genera paleta, iluminación ambiental, tipografía y movimiento de burbujas automáticamente.
                   </p>
                 </div>
                 <input
                   type="checkbox"
-                  checked={draft.design.autoAdapt}
+                  checked={template.design.autoAdapt}
                   onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      design: { ...prev.design, autoAdapt: e.target.checked },
-                    }))
+                    onChangeTemplate({
+                      ...template,
+                      design: { ...template.design, autoAdapt: e.target.checked },
+                    })
                   }
                   className="h-4 w-4"
                 />
               </label>
 
-              {!draft.design.autoAdapt && (
+              {!template.design.autoAdapt && (
                 <div className="grid grid-cols-1 gap-4 border-t pt-5 sm:grid-cols-3" style={{ borderColor: 'var(--border)' }}>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Paleta manual</label>
+                    <label className="mb-1.5 block text-xs font-semibold">Paleta</label>
                     <select
-                      value={draft.design.overridePaletteId ?? 'linen-olive'}
+                      value={template.design.overridePaletteId ?? 'linen-olive'}
                       onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
+                        onChangeTemplate({
+                          ...template,
                           design: {
-                            ...prev.design,
+                            ...template.design,
                             overridePaletteId: e.target.value as PaletteId,
                           },
-                        }))
+                        })
                       }
                       className="w-full rounded-xl px-3 py-2 text-xs outline-none"
                       style={inputStyle}
@@ -1118,17 +693,17 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Tipografía manual</label>
+                    <label className="mb-1.5 block text-xs font-semibold">Tipografía</label>
                     <select
-                      value={draft.design.overrideFontPairingId ?? 'editorial'}
+                      value={template.design.overrideFontPairingId ?? 'editorial'}
                       onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
+                        onChangeTemplate({
+                          ...template,
                           design: {
-                            ...prev.design,
+                            ...template.design,
                             overrideFontPairingId: e.target.value as FontPairingId,
                           },
-                        }))
+                        })
                       }
                       className="w-full rounded-xl px-3 py-2 text-xs outline-none"
                       style={inputStyle}
@@ -1142,17 +717,17 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Movimiento de burbujas</label>
+                    <label className="mb-1.5 block text-xs font-semibold">Burbujas</label>
                     <select
-                      value={draft.design.overrideBubbleMode ?? 'float'}
+                      value={template.design.overrideBubbleMode ?? 'float'}
                       onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
+                        onChangeTemplate({
+                          ...template,
                           design: {
-                            ...prev.design,
+                            ...template.design,
                             overrideBubbleMode: e.target.value as BubblePhysicsMode,
                           },
-                        }))
+                        })
                       }
                       className="w-full rounded-xl px-3 py-2 text-xs outline-none"
                       style={inputStyle}
@@ -1168,24 +743,122 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
           </div>
         )}
 
-        {/* TAB 5: FORM & SECURITY */}
-        {activeTab === 'form' && (
+        {/* TAB 4: EXTERNAL BOOKING CHANNELS & FORM */}
+        {activeTab === 'channels' && (
           <div className="space-y-6">
             <div
-              className="space-y-4 rounded-3xl p-6 sm:p-8"
+              className="grid grid-cols-1 gap-5 rounded-3xl p-6 sm:grid-cols-2 sm:p-8"
               style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)' }}
             >
-              <h2 className="font-display text-2xl font-normal">
-                Configuración de reservas
-              </h2>
+              <div className="sm:col-span-2">
+                <h2 className="font-display text-2xl font-normal">
+                  Canales externos de reservas y contacto
+                </h2>
+                <p className="mt-1 text-xs" style={{ color: 'var(--ink-muted)' }}>
+                  Ninguna solicitud pasa por un servidor propio. Activa solo los proveedores reales que utilice tu negocio.
+                </p>
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl p-4" style={{ backgroundColor: 'var(--canvas)' }}>
+                <span className="text-xs font-medium">Activar enlace directo de WhatsApp</span>
+                <input
+                  type="checkbox"
+                  checked={template.profile.externalChannels.enableWhatsApp}
+                  onChange={(e) => updateChannel('enableWhatsApp', e.target.checked)}
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl p-4" style={{ backgroundColor: 'var(--canvas)' }}>
+                <span className="text-xs font-medium">Activar enlace de correo electrónico</span>
+                <input
+                  type="checkbox"
+                  checked={template.profile.externalChannels.enableEmail}
+                  onChange={(e) => updateChannel('enableEmail', e.target.checked)}
+                />
+              </label>
 
               <div>
+                <label className="mb-1.5 block text-xs font-semibold">Número de WhatsApp</label>
+                <input
+                  type="text"
+                  value={template.profile.whatsappPhone}
+                  onChange={(e) => updateProfile('whatsappPhone', e.target.value)}
+                  placeholder="34600123456"
+                  className="font-mono-tabular w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
+                  style={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold">Correo electrónico</label>
+                <input
+                  type="email"
+                  value={template.profile.contactEmail}
+                  onChange={(e) => updateProfile('contactEmail', e.target.value)}
+                  className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
+                  style={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold">
+                  Enlace a plataforma externa (Calendly, TheFork, Fresha...)
+                </label>
+                <input
+                  type="url"
+                  value={template.profile.externalChannels.externalBookingUrl}
+                  onChange={(e) => updateChannel('externalBookingUrl', e.target.value)}
+                  placeholder="https://calendly.com/tu-negocio"
+                  className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
+                  style={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold">Texto del botón externo</label>
+                <input
+                  type="text"
+                  value={template.profile.externalChannels.externalBookingLabel}
+                  onChange={(e) => updateChannel('externalBookingLabel', e.target.value)}
+                  placeholder="Reservar en agenda externa"
+                  className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
+                  style={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold">
+                  Endpoint de formulario externo (Formspree / Tally)
+                </label>
+                <input
+                  type="url"
+                  value={template.profile.externalChannels.externalFormEndpoint}
+                  onChange={(e) => updateChannel('externalFormEndpoint', e.target.value)}
+                  placeholder="https://formspree.io/f/..."
+                  className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
+                  style={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold">Nombre del proveedor</label>
+                <input
+                  type="text"
+                  value={template.profile.externalChannels.externalFormProviderName}
+                  onChange={(e) => updateChannel('externalFormProviderName', e.target.value)}
+                  placeholder="Formspree"
+                  className="w-full rounded-2xl px-4 py-2.5 text-sm outline-none"
+                  style={inputStyle}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-semibold">
                   Horarios disponibles (separados por coma)
                 </label>
                 <input
                   type="text"
-                  value={draft.profile.availableTimeSlots.join(', ')}
+                  value={template.profile.availableTimeSlots.join(', ')}
                   onChange={(e) =>
                     updateProfile(
                       'availableTimeSlots',
@@ -1199,189 +872,200 @@ export const AdminConsole: React.FC<AdminConsoleProps> = ({
                   style={inputStyle}
                 />
               </div>
+            </div>
 
-              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl p-4" style={{ backgroundColor: 'var(--canvas)' }}>
-                <span className="text-xs font-medium">Permitir adjuntar archivos en solicitudes</span>
-                <input
-                  type="checkbox"
-                  checked={draft.profile.allowFileAttachments}
-                  onChange={(e) => updateProfile('allowFileAttachments', e.target.checked)}
-                />
-              </label>
+            <div
+              className="space-y-3 rounded-3xl p-6 sm:p-8"
+              style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)' }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold">Campos adicionales del formulario</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeTemplate({
+                      ...template,
+                      customFields: [
+                        ...template.customFields,
+                        {
+                          id: `campo-${Date.now()}`,
+                          label: 'Nuevo campo',
+                          type: 'text',
+                          placeholder: 'Escribe aquí...',
+                          required: false,
+                          appliesTo: 'both',
+                          options: ['Opción 1', 'Opción 2'],
+                        },
+                      ],
+                    })
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold"
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                >
+                  <Plus className="h-3 w-3" />
+                  Añadir
+                </button>
+              </div>
 
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">Campos personalizados</span>
+              {template.customFields.map((field: CustomFormField) => (
+                <div
+                  key={field.id}
+                  className="grid grid-cols-1 gap-2 rounded-2xl p-3 sm:grid-cols-4"
+                  style={{ backgroundColor: 'var(--canvas)', border: '1px solid var(--border)' }}
+                >
+                  <input
+                    type="text"
+                    value={field.label}
+                    onChange={(e) =>
+                      onChangeTemplate({
+                        ...template,
+                        customFields: template.customFields.map((f) =>
+                          f.id === field.id ? { ...f, label: e.target.value } : f
+                        ),
+                      })
+                    }
+                    className="rounded-xl px-3 py-1.5 text-xs font-medium outline-none sm:col-span-2"
+                    style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
+                  />
+                  <select
+                    value={field.type}
+                    onChange={(e) =>
+                      onChangeTemplate({
+                        ...template,
+                        customFields: template.customFields.map((f) =>
+                          f.id === field.id
+                            ? { ...f, type: e.target.value as CustomFieldType }
+                            : f
+                        ),
+                      })
+                    }
+                    className="rounded-xl px-2 py-1.5 text-xs outline-none"
+                    style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
+                  >
+                    <option value="text">Texto</option>
+                    <option value="textarea">Párrafo</option>
+                    <option value="select">Lista</option>
+                  </select>
                   <button
                     type="button"
                     onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        customFields: [
-                          ...prev.customFields,
-                          {
-                            id: `campo-${Date.now()}`,
-                            label: 'Nuevo campo',
-                            type: 'text',
-                            placeholder: 'Escribe aquí...',
-                            required: false,
-                            appliesTo: 'both',
-                            options: ['Opción 1', 'Opción 2'],
-                          },
-                        ],
-                      }))
+                      onChangeTemplate({
+                        ...template,
+                        customFields: template.customFields.filter((f) => f.id !== field.id),
+                      })
                     }
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                    className="cursor-pointer justify-self-end px-2 text-xs opacity-70 hover:opacity-100"
                   >
-                    <Plus className="h-3 w-3" />
-                    Añadir
+                    Quitar
                   </button>
                 </div>
-
-                {draft.customFields.map((field: CustomFormField) => (
-                  <div
-                    key={field.id}
-                    className="grid grid-cols-1 gap-2 rounded-2xl p-3 sm:grid-cols-4"
-                    style={{ backgroundColor: 'var(--canvas)', border: '1px solid var(--border)' }}
-                  >
-                    <input
-                      type="text"
-                      value={field.label}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          customFields: prev.customFields.map((f) =>
-                            f.id === field.id ? { ...f, label: e.target.value } : f
-                          ),
-                        }))
-                      }
-                      className="rounded-xl px-3 py-1.5 text-xs font-medium outline-none sm:col-span-2"
-                      style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
-                    />
-                    <select
-                      value={field.type}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          customFields: prev.customFields.map((f) =>
-                            f.id === field.id
-                              ? { ...f, type: e.target.value as CustomFieldType }
-                              : f
-                          ),
-                        }))
-                      }
-                      className="rounded-xl px-2 py-1.5 text-xs outline-none"
-                      style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
-                    >
-                      <option value="text">Texto</option>
-                      <option value="textarea">Párrafo</option>
-                      <option value="select">Lista</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          customFields: prev.customFields.filter((f) => f.id !== field.id),
-                        }))
-                      }
-                      className="cursor-pointer justify-self-end px-2 text-xs opacity-70 hover:opacity-100"
-                    >
-                      Quitar
-                    </button>
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
+          </div>
+        )}
 
-            {/* Password & JSON Backup */}
+        {/* TAB 5: STATIC SITE EXPORT & PROJECT BACKUP */}
+        {activeTab === 'export' && (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div
-              className="grid grid-cols-1 gap-6 rounded-3xl p-6 sm:grid-cols-2 sm:p-8"
+              className="flex flex-col justify-between gap-5 rounded-3xl p-6 sm:p-8"
               style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)' }}
             >
-              <form onSubmit={handleChangePassword} className="space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <KeyRound className="h-4 w-4" />
-                  Cambiar contraseña
-                </div>
-                {usingEnvOverride ? (
-                  <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
-                    La contraseña está controlada por la variable de entorno del servidor <code>ADMIN_PASSWORD</code>.
-                  </p>
-                ) : (
-                  <>
-                    <input
-                      type="password"
-                      minLength={4}
-                      required
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Nueva contraseña (mín. 4 caracteres)"
-                      className="w-full rounded-xl px-3.5 py-2.5 text-xs outline-none"
-                      style={inputStyle}
-                    />
-                    <button
-                      type="submit"
-                      className="cursor-pointer rounded-full px-4 py-2 text-xs font-semibold"
-                      style={{ backgroundColor: 'var(--surface-subtle)' }}
-                    >
-                      Actualizar contraseña
-                    </button>
-                    {passwordMsg && (
-                      <p className="text-xs" style={{ color: 'var(--accent)' }}>
-                        {passwordMsg}
-                      </p>
-                    )}
-                  </>
-                )}
-              </form>
+              <div>
+                <h2 className="font-display text-2xl font-normal">
+                  Exportar sitio estático independiente
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                  Genera un archivo <code>index.html</code> completo con todo el CSS, JavaScript e imágenes optimizadas incrustadas. No incluye el editor ni depende de Node.js o bases de datos.
+                </p>
+                <p className="mt-3 text-xs" style={{ color: 'var(--ink-muted)' }}>
+                  Compatible directamente con GitHub Pages, Netlify, Cloudflare Pages o cualquier hosting tradicional.
+                  {lastExportSize ? ` Última exportación: ${lastExportSize}.` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleExportStandalone}
+                disabled={exporting}
+                className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold disabled:opacity-60"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+              >
+                <FileCode2 className="h-4 w-4" />
+                {exporting ? 'Generando archivo...' : 'Descargar index.html independiente'}
+              </button>
+            </div>
 
-              <div className="space-y-3">
-                <p className="text-sm font-semibold">Respaldo de configuración</p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => exportTemplateJson(draft)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
-                    style={{ backgroundColor: 'var(--surface-subtle)' }}
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Exportar JSON
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => jsonInputRef.current?.click()}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
-                    style={{ backgroundColor: 'var(--surface-subtle)' }}
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    Importar JSON
-                  </button>
-                  <input
-                    ref={jsonInputRef}
-                    type="file"
-                    accept="application/json,.json"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        try {
-                          const parsed = JSON.parse(String(reader.result));
-                          if (parsed?.profile && Array.isArray(parsed?.offerings)) {
-                            setDraft(parsed as BusinessTemplate);
-                            setSaveMessage('Archivo cargado. Pulsa Guardar y publicar para aplicarlo.');
-                          }
-                        } catch {
-                          setErrorMessage('Archivo JSON inválido.');
+            <div
+              className="flex flex-col justify-between gap-5 rounded-3xl p-6 sm:p-8"
+              style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)' }}
+            >
+              <div>
+                <h2 className="font-display text-2xl font-normal">
+                  Guardar o recuperar proyecto
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--ink-muted)' }}>
+                  Descarga un respaldo en JSON para continuar editando este negocio más adelante o reutilizar la estructura con otro cliente.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => exportProjectConfigJson(template)}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold"
+                  style={{ backgroundColor: 'var(--surface-subtle)', color: 'var(--ink)' }}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Guardar configuración JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => jsonInputRef.current?.click()}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold"
+                  style={{ backgroundColor: 'var(--surface-subtle)', color: 'var(--ink)' }}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Cargar JSON
+                </button>
+                <input
+                  ref={jsonInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      try {
+                        const parsed = JSON.parse(String(reader.result));
+                        if (parsed?.profile && Array.isArray(parsed?.offerings)) {
+                          onChangeTemplate(parsed as BusinessTemplate);
+                          setStatusMessage('Proyecto cargado correctamente.');
+                        } else {
+                          setErrorMessage('El archivo no tiene el formato de esta plantilla.');
                         }
-                      };
-                      reader.readAsText(file);
-                    }}
-                  />
-                </div>
+                      } catch {
+                        setErrorMessage('No se pudo leer el archivo JSON.');
+                      }
+                    };
+                    reader.readAsText(file);
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetTemplate();
+                    setStatusMessage('Plantilla restaurada a los valores base.');
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium"
+                  style={{
+                    color: 'var(--ink-muted)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Restaurar base
+                </button>
               </div>
             </div>
           </div>

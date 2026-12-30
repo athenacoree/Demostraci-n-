@@ -13,7 +13,11 @@ import { OfferingModal } from './components/OfferingModal';
 import { SiteFooter } from './components/SiteFooter';
 import { SmartGallery } from './components/SmartGallery';
 import { TopNav } from './components/TopNav';
-import { DEFAULT_TEMPLATE, FONT_PAIRINGS } from './data/defaultTemplate';
+import {
+  DEFAULT_TEMPLATE,
+  FONT_PAIRINGS,
+  LOCAL_STORAGE_KEY_PROJECT,
+} from './data/defaultTemplate';
 import {
   AdaptiveDesignReport,
   BusinessTemplate,
@@ -22,12 +26,36 @@ import {
 import { analyzeBusinessDesign } from './utils/adaptiveDesign';
 import { sanitizePhoneForWhatsApp } from './utils/formatters';
 
-function checkIsAdminPath(): boolean {
+function checkIsEditorHash(): boolean {
   if (typeof window === 'undefined') return false;
-  return (
-    window.location.pathname.startsWith('/admin') ||
-    window.location.hash === '#admin'
-  );
+  return window.location.hash === '#editor';
+}
+
+function loadLocalProject(): BusinessTemplate {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY_PROJECT);
+    if (!raw) return DEFAULT_TEMPLATE;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.profile || !Array.isArray(parsed?.offerings)) return DEFAULT_TEMPLATE;
+    return {
+      ...DEFAULT_TEMPLATE,
+      ...parsed,
+      profile: {
+        ...DEFAULT_TEMPLATE.profile,
+        ...parsed.profile,
+        externalChannels: {
+          ...DEFAULT_TEMPLATE.profile.externalChannels,
+          ...(parsed.profile.externalChannels ?? {}),
+        },
+      },
+      design: {
+        ...DEFAULT_TEMPLATE.design,
+        ...(parsed.design ?? {}),
+      },
+    };
+  } catch {
+    return DEFAULT_TEMPLATE;
+  }
 }
 
 const FALLBACK_REPORT: AdaptiveDesignReport = {
@@ -59,60 +87,44 @@ const FALLBACK_REPORT: AdaptiveDesignReport = {
 };
 
 export default function App() {
-  const [template, setTemplate] = useState<BusinessTemplate>(DEFAULT_TEMPLATE);
-  const [serverConnected, setServerConnected] = useState<boolean>(true);
+  const [template, setTemplate] = useState<BusinessTemplate>(loadLocalProject);
   const [designReport, setDesignReport] = useState<AdaptiveDesignReport>(FALLBACK_REPORT);
-  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(checkIsAdminPath);
+  const [isEditorRoute, setIsEditorRoute] = useState<boolean>(checkIsEditorHash);
 
   const [modalOffering, setModalOffering] = useState<OfferingItem | null>(null);
   const [preselectedForBooking, setPreselectedForBooking] = useState<OfferingItem | null>(null);
 
-  // Sync SPA route changes (/admin vs /)
+  // Save editable project locally in the owner's browser (zero backend calls)
   useEffect(() => {
-    const onNav = () => setIsAdminRoute(checkIsAdminPath());
-    window.addEventListener('popstate', onNav);
-    window.addEventListener('hashchange', onNav);
-    return () => {
-      window.removeEventListener('popstate', onNav);
-      window.removeEventListener('hashchange', onNav);
-    };
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY_PROJECT, JSON.stringify(template));
+    } catch {
+      // Ignore storage quota warnings on large embedded images
+    }
+  }, [template]);
+
+  // Sync hash-based local editor route (#editor) for universal static hosting compatibility
+  useEffect(() => {
+    const onHash = () => setIsEditorRoute(checkIsEditorHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const navigateTo = (path: '/' | '/admin') => {
-    window.history.pushState({}, '', path);
-    setIsAdminRoute(path === '/admin');
+  const openEditor = () => {
+    window.location.hash = '#editor';
+    setIsEditorRoute(true);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
-  // Load real business configuration from the server (public endpoint strips private webhook URLs)
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/public/template')
-      .then((res) => {
-        if (!res.ok) throw new Error('offline');
-        return res.json();
-      })
-      .then((data) => {
-        if (cancelled) return;
-        setServerConnected(Boolean(data?.serverMeta?.storageConnected ?? true));
-        if (data?.template?.profile && Array.isArray(data?.template?.offerings)) {
-          setTemplate({
-            ...DEFAULT_TEMPLATE,
-            ...data.template,
-            profile: { ...DEFAULT_TEMPLATE.profile, ...data.template.profile },
-            design: { ...DEFAULT_TEMPLATE.design, ...(data.template.design ?? {}) },
-          });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setServerConnected(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const exitEditor = () => {
+    if (window.location.hash === '#editor') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    setIsEditorRoute(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
 
-  // Automatically analyze photos, logo, business type, and contrast to generate the design system
+  // Run automatic adaptive design analysis whenever business info or photos change
   useEffect(() => {
     let cancelled = false;
     analyzeBusinessDesign(template).then((report) => {
@@ -129,7 +141,7 @@ export default function App() {
     [designReport.selectedFontId]
   );
 
-  // Apply adaptive design tokens to document root
+  // Apply computed design tokens globally
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', designReport.isDark);
@@ -164,14 +176,17 @@ export default function App() {
     handleScrollToBooking();
   };
 
-  // Private Admin Route (completely separated from the public business storefront)
-  if (isAdminRoute) {
+  if (isEditorRoute) {
     return (
       <AdminConsole
         template={template}
         designReport={designReport}
-        onExitToPublic={() => navigateTo('/')}
-        onTemplateSaved={(next) => setTemplate(next)}
+        onExitToPublic={exitEditor}
+        onChangeTemplate={setTemplate}
+        onResetTemplate={() => {
+          localStorage.removeItem(LOCAL_STORAGE_KEY_PROJECT);
+          setTemplate(DEFAULT_TEMPLATE);
+        }}
       />
     );
   }
@@ -194,7 +209,7 @@ export default function App() {
       />
 
       <main>
-        {/* 1. HERO: Clear Identity, Headline, Description, Primary CTA + Unobstructed Photo Bubbles */}
+        {/* 1. HERO: Business identity, clear proposition, CTA + fluid photo bubbles */}
         <section
           id="inicio"
           className="mx-auto max-w-[1280px] px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-20"
@@ -272,7 +287,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* 2. SERVICIOS PRINCIPALES: Direct, scannable, prices clearly visible without clicking */}
+        {/* 2. SERVICIOS PRINCIPALES */}
         <section
           id="servicios"
           className="mx-auto max-w-[1280px] scroll-mt-24 px-5 py-12 sm:px-8 sm:py-16"
@@ -353,7 +368,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* 3. CATÁLOGO COMPLETO & GALERÍA */}
+        {/* 3. CATÁLOGO COMPLETO */}
         <SmartGallery
           offerings={template.offerings}
           cardRadiusPx={designReport.cardRadiusPx}
@@ -362,17 +377,16 @@ export default function App() {
           onBookOffering={handleBookOffering}
         />
 
-        {/* 4. REAL RESERVATIONS & ORDERS */}
+        {/* 4. RESERVAS Y PEDIDOS POR CANALES EXTERNOS */}
         <BookingFormSection
           profile={template.profile}
           offerings={template.offerings}
           customFields={template.customFields}
-          serverConnected={serverConnected}
           cardRadiusPx={designReport.cardRadiusPx}
           preselectedOffering={preselectedForBooking}
         />
 
-        {/* 5. SOBRE EL ESTABLECIMIENTO, HORARIOS, UBICACIÓN Y CONTACTO */}
+        {/* 5. INFORMACIÓN, HORARIOS, UBICACIÓN Y CONTACTO */}
         <section
           id="nosotros"
           className="mx-auto max-w-[1280px] scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24"
@@ -486,7 +500,7 @@ export default function App() {
 
       <SiteFooter
         profile={template.profile}
-        onSecretAdminTrigger={() => navigateTo('/admin')}
+        onSecretAdminTrigger={openEditor}
       />
 
       <OfferingModal

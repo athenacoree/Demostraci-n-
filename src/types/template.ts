@@ -23,12 +23,6 @@ export type FormMode = 'reservation' | 'order';
 
 export type CustomFieldType = 'text' | 'textarea' | 'select';
 
-export type ReservationStatus =
-  | 'received'
-  | 'confirmed'
-  | 'cancelled'
-  | 'completed';
-
 export interface PaletteDefinition {
   id: PaletteId;
   name: string;
@@ -87,6 +81,15 @@ export interface CustomFormField {
   options?: string[];
 }
 
+export interface ExternalBookingConfig {
+  enableWhatsApp: boolean;
+  enableEmail: boolean;
+  externalBookingUrl: string;
+  externalBookingLabel: string;
+  externalFormEndpoint: string;
+  externalFormProviderName: string;
+}
+
 export interface BusinessProfile {
   name: string;
   businessType: BusinessType;
@@ -99,15 +102,12 @@ export interface BusinessProfile {
   location: string;
   hours: string;
   whatsappPhone: string;
-  webhookUrl: string;
-  hasExternalIntegration?: boolean;
   contactEmail: string;
   currencySymbol: string;
   reservationLeadText: string;
   orderLeadText: string;
   availableTimeSlots: string[];
-  allowFileAttachments: boolean;
-  fileAttachmentHint: string;
+  externalChannels: ExternalBookingConfig;
 }
 
 export interface DesignPreferences {
@@ -122,14 +122,6 @@ export interface BusinessTemplate {
   offerings: OfferingItem[];
   customFields: CustomFormField[];
   design: DesignPreferences;
-}
-
-export interface ExtractedColors {
-  accent: string;
-  accentInk: string;
-  ambientA: string;
-  ambientB: string;
-  ambientC: string;
 }
 
 export interface AdaptiveDesignReport {
@@ -158,30 +150,4 @@ export interface AdaptiveDesignReport {
     ambientC: string;
     bubbleRim: string;
   };
-}
-
-export interface ReservationRecord {
-  id: string;
-  trackingCode: string;
-  createdAt: string;
-  updatedAt: string;
-  mode: FormMode;
-  status: ReservationStatus;
-  offeringId?: string;
-  offeringTitle: string;
-  estimatedTotal: number;
-  currencySymbol: string;
-  customerName?: string;
-  customerPhone?: string;
-  customerEmail?: string;
-  date: string;
-  time: string;
-  quantity: number;
-  notes?: string;
-  customValues?: Record<string, string>;
-  attachments?: { name: string; sizeLabel: string; type: string; url?: string }[];
-  whatsappUrl: string;
-  businessNote: string;
-  webhookStatus: 'not_configured' | 'sent' | 'error';
-  webhookDetail?: string;
 }

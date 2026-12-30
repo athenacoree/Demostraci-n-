@@ -1,11 +1,4 @@
-import { BusinessTemplate, ReservationRecord, ReservationStatus } from '../types/template';
-
-export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
-  received: 'Solicitud recibida',
-  confirmed: 'Confirmada por el negocio',
-  cancelled: 'Cancelada / no disponible',
-  completed: 'Completada',
-};
+import { BusinessTemplate } from '../types/template';
 
 export function formatCurrency(amount: number, symbol: string): string {
   const formatted = Number.isInteger(amount) ? amount.toString() : amount.toFixed(2);
@@ -44,10 +37,15 @@ export function sanitizePhoneForWhatsApp(phone: string): string {
   return phone.replace(/[^\d]/g, '');
 }
 
+export function isSafeExternalUrl(url: string): boolean {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return false;
+  return /^(https?:|mailto:|tel:)/i.test(trimmed);
+}
+
 export function buildSubmissionSummaryText(
   businessName: string,
   submission: {
-    trackingCode?: string;
     mode: 'reservation' | 'order';
     offeringTitle: string;
     date: string;
@@ -58,16 +56,11 @@ export function buildSubmissionSummaryText(
     customerEmail?: string;
     notes?: string;
     customValues?: Record<string, string>;
-    attachments?: { name: string; sizeLabel: string }[];
   }
 ): string {
   const kind = submission.mode === 'reservation' ? 'Reserva' : 'Pedido';
-  const header = submission.trackingCode
-    ? `Hola ${businessName}, quiero confirmar mi ${kind} (${submission.trackingCode}):`
-    : `Hola ${businessName}, quiero solicitar una ${kind}:`;
-
   const lines = [
-    header,
+    `Hola ${businessName}, quiero solicitar una ${kind}:`,
     '',
     `• Selección: ${submission.offeringTitle}`,
     `• Fecha: ${formatDateSpanish(submission.date)}`,
@@ -91,24 +84,26 @@ export function buildSubmissionSummaryText(
     lines.push(`• Notas: ${submission.notes.trim()}`);
   }
 
-  if (submission.attachments && submission.attachments.length > 0) {
-    lines.push(
-      `• Archivos de referencia: ${submission.attachments
-        .map((a) => `${a.name}${a.sizeLabel ? ` (${a.sizeLabel})` : ''}`)
-        .join(', ')}`
-    );
-  }
-
   return lines.join('\n');
 }
 
 export function buildWhatsAppUrl(phone: string, text: string): string {
   const cleanPhone = sanitizePhoneForWhatsApp(phone);
   const encoded = encodeURIComponent(text);
-  return cleanPhone ? `https://wa.me/${cleanPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+  return cleanPhone
+    ? `https://wa.me/${cleanPhone}?text=${encoded}`
+    : `https://wa.me/?text=${encoded}`;
 }
 
-export function downloadTextFile(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
+export function buildMailtoUrl(email: string, subject: string, body: string): string {
+  return `mailto:${email.trim()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+export function downloadTextFile(
+  filename: string,
+  content: string,
+  mime = 'text/plain;charset=utf-8'
+) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -120,30 +115,15 @@ export function downloadTextFile(filename: string, content: string, mime = 'text
   URL.revokeObjectURL(url);
 }
 
-export function exportTemplateJson(template: BusinessTemplate) {
+export function exportProjectConfigJson(template: BusinessTemplate) {
   const safeName =
     template.profile.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '') || 'plantilla-negocio';
+      .replace(/(^-|-$)/g, '') || 'proyecto-negocio';
   downloadTextFile(
-    `${safeName}-configuracion.json`,
+    `${safeName}-config.json`,
     JSON.stringify(template, null, 2),
     'application/json;charset=utf-8'
   );
-}
-
-export function buildReceiptContent(businessName: string, record: ReservationRecord): string {
-  return [
-    `Comprobante de solicitud — ${businessName}`,
-    `Código de seguimiento: ${record.trackingCode}`,
-    `Estado actual: ${RESERVATION_STATUS_LABELS[record.status]}`,
-    '--------------------------------------------------',
-    buildSubmissionSummaryText(businessName, record),
-    '',
-    `Importe orientativo: ${formatCurrency(record.estimatedTotal, record.currencySymbol)}`,
-    record.businessNote ? `Respuesta del negocio: ${record.businessNote}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n');
 }

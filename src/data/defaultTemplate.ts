@@ -1,9 +1,17 @@
+import brunchImg from '../assets/images/bubble_brunch_table_1798608626905.jpg';
+import floralImg from '../assets/images/bubble_floral_bouquet_1798608626170.jpg';
+import coffeeImg from '../assets/images/bubble_ceramic_coffee_1798608626250.jpg';
+import pastryImg from '../assets/images/bubble_pastry_box_1798608628003.jpg';
+import diningImg from '../assets/images/bubble_private_dining_1798608627972.jpg';
+import candleImg from '../assets/images/bubble_botanical_candle_1798608627967.jpg';
 import {
   BusinessTemplate,
   BusinessType,
   FontPairingDefinition,
   PaletteDefinition,
 } from '../types/template';
+
+export const LOCAL_STORAGE_KEY_PROJECT = 'casa_marfil_static_project_v2';
 
 export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
   gastronomia: 'Gastronomía, café y mesa privada',
@@ -156,21 +164,25 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
     description:
       'Desayunos de temporada, arreglos botánicos y comedor privado bajo reserva. Trabajamos con pequeños lotes, cerámica local y entregas cuidadas.',
     aboutStory:
-      'Casa Marfil nació como un espacio tranquilo donde convergen cocina de estación, flores cortadas cada mañana y piezas hechas a mano. Recibimos grupos pequeños en nuestro salón y preparamos encargos personalizados con confirmación directa.',
+      'Casa Marfil nació como un espacio tranquilo donde convergen cocina de estación, flores cortadas cada mañana y piezas hechas a mano. Recibimos grupos pequeños en nuestro salón y preparamos encargos personalizados.',
     location: 'Calle Almagro 24, Madrid',
     hours: 'Miércoles a domingo · 09:30 a 22:00',
     whatsappPhone: '34600123456',
-    webhookUrl: '',
-    hasExternalIntegration: false,
     contactEmail: 'hola@casamarfil.es',
     currencySymbol: '€',
     reservationLeadText:
-      'Completa el formulario para solicitar mesa o sesión privada. Tu solicitud quedará registrada con un código de seguimiento para consultar su estado en todo momento.',
+      'Prepara tu solicitud y envíala directamente al establecimiento mediante WhatsApp, correo electrónico o el canal externo disponible.',
     orderLeadText:
-      'Solicita ramos, cajas de obrador o velas botánicas. Puedes adjuntar referencias visuales si necesitas una combinación específica.',
+      'Elige tu encargo, fecha y detalles. El mensaje se genera listo para enviar directamente por tu canal preferido.',
     availableTimeSlots: ['10:00', '11:30', '13:30', '16:00', '18:30', '20:30'],
-    allowFileAttachments: true,
-    fileAttachmentHint: 'Adjunta una imagen de referencia o documento (JPG, PNG o PDF).',
+    externalChannels: {
+      enableWhatsApp: true,
+      enableEmail: true,
+      externalBookingUrl: '',
+      externalBookingLabel: 'Abrir calendario externo',
+      externalFormEndpoint: '',
+      externalFormProviderName: 'Formspree',
+    },
   },
   offerings: [
     {
@@ -183,7 +195,7 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
       price: 38,
       priceLabel: '38 €',
       durationOrUnit: 'Por persona · 90 min',
-      imageUrl: '/src/assets/images/bubble_brunch_table_1798608626905.jpg',
+      imageUrl: brunchImg,
       imageAlt: 'Mesa de brunch artesanal con tostadas de higos y cerámica sobre lino',
       bubbleSize: 'lg',
       bookingMode: 'reservation',
@@ -200,7 +212,7 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
       price: 65,
       priceLabel: '65 €',
       durationOrUnit: 'Con vasija de gres',
-      imageUrl: '/src/assets/images/bubble_floral_bouquet_1798608626170.jpg',
+      imageUrl: floralImg,
       imageAlt: 'Ramo escultórico de flores blancas y ramas de olivo en jarrón de gres',
       bubbleSize: 'lg',
       bookingMode: 'order',
@@ -217,7 +229,7 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
       price: 22,
       priceLabel: '22 €',
       durationOrUnit: 'Sesión · 45 min',
-      imageUrl: '/src/assets/images/bubble_ceramic_coffee_1798608626250.jpg',
+      imageUrl: coffeeImg,
       imageAlt: 'Espresso tónica frío y matcha latte en tazas de cerámica artesanal sobre piedra',
       bubbleSize: 'md',
       bookingMode: 'reservation',
@@ -234,7 +246,7 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
       price: 44,
       priceLabel: '44 €',
       durationOrUnit: 'Caja de 6 piezas',
-      imageUrl: '/src/assets/images/bubble_pastry_box_1798608628003.jpg',
+      imageUrl: pastryImg,
       imageAlt: 'Caja de lino abierta con croissants y tartaletas de pistacho e higos',
       bubbleSize: 'md',
       bookingMode: 'order',
@@ -251,7 +263,7 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
       price: 290,
       priceLabel: '290 €',
       durationOrUnit: 'Alquiler por velada',
-      imageUrl: '/src/assets/images/bubble_private_dining_1798608627972.jpg',
+      imageUrl: diningImg,
       imageAlt: 'Comedor privado íntimo con mesa de roble, velas encendidas y cortinas de lino',
       bubbleSize: 'lg',
       bookingMode: 'reservation',
@@ -268,7 +280,7 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
       price: 52,
       priceLabel: '52 €',
       durationOrUnit: 'Set de 2 piezas',
-      imageUrl: '/src/assets/images/bubble_botanical_candle_1798608627967.jpg',
+      imageUrl: candleImg,
       imageAlt: 'Vela acanalada de cera de abeja, difusor ámbar y eucalipto sobre piedra caliza',
       bubbleSize: 'sm',
       bookingMode: 'order',
