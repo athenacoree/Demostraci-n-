@@ -1,4 +1,11 @@
-import { BusinessTemplate, SubmissionRecord } from '../types/template';
+import { BusinessTemplate, ReservationRecord, ReservationStatus } from '../types/template';
+
+export const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {
+  received: 'Solicitud recibida',
+  confirmed: 'Confirmada por el negocio',
+  cancelled: 'Cancelada / no disponible',
+  completed: 'Completada',
+};
 
 export function formatCurrency(amount: number, symbol: string): string {
   const formatted = Number.isInteger(amount) ? amount.toString() : amount.toFixed(2);
@@ -39,41 +46,57 @@ export function sanitizePhoneForWhatsApp(phone: string): string {
 
 export function buildSubmissionSummaryText(
   businessName: string,
-  submission: Omit<SubmissionRecord, 'id' | 'createdAt' | 'whatsappUrl' | 'webhookStatus'>
+  submission: {
+    trackingCode?: string;
+    mode: 'reservation' | 'order';
+    offeringTitle: string;
+    date: string;
+    time: string;
+    quantity: number;
+    customerName?: string;
+    customerPhone?: string;
+    customerEmail?: string;
+    notes?: string;
+    customValues?: Record<string, string>;
+    attachments?: { name: string; sizeLabel: string }[];
+  }
 ): string {
   const kind = submission.mode === 'reservation' ? 'Reserva' : 'Pedido';
+  const header = submission.trackingCode
+    ? `Hola ${businessName}, quiero confirmar mi ${kind} (${submission.trackingCode}):`
+    : `Hola ${businessName}, quiero solicitar una ${kind}:`;
+
   const lines = [
-    `Hola ${businessName}, quiero confirmar una solicitud de ${kind}:`,
+    header,
     '',
     `• Selección: ${submission.offeringTitle}`,
     `• Fecha: ${formatDateSpanish(submission.date)}`,
     `• Hora: ${submission.time}`,
     `• ${submission.mode === 'reservation' ? 'Personas' : 'Cantidad'}: ${submission.quantity}`,
-    `• Nombre: ${submission.customerName}`,
-    `• Teléfono: ${submission.customerPhone}`,
   ];
 
-  if (submission.customerEmail) {
-    lines.push(`• Correo: ${submission.customerEmail}`);
+  if (submission.customerName) lines.push(`• Nombre: ${submission.customerName}`);
+  if (submission.customerPhone) lines.push(`• Teléfono: ${submission.customerPhone}`);
+  if (submission.customerEmail) lines.push(`• Correo: ${submission.customerEmail}`);
+
+  if (submission.customValues) {
+    Object.entries(submission.customValues).forEach(([key, value]) => {
+      if (value && value.trim()) {
+        lines.push(`• ${key}: ${value.trim()}`);
+      }
+    });
   }
 
-  Object.entries(submission.customValues).forEach(([key, value]) => {
-    if (value && value.trim()) {
-      lines.push(`• ${key}: ${value.trim()}`);
-    }
-  });
-
-  if (submission.notes.trim()) {
+  if (submission.notes?.trim()) {
     lines.push(`• Notas: ${submission.notes.trim()}`);
   }
 
-  if (submission.attachments.length > 0) {
+  if (submission.attachments && submission.attachments.length > 0) {
     lines.push(
-      `• Archivos seleccionados: ${submission.attachments
-        .map((a) => `${a.name} (${a.sizeLabel})`)
+      `• Archivos de referencia: ${submission.attachments
+        .map((a) => `${a.name}${a.sizeLabel ? ` (${a.sizeLabel})` : ''}`)
         .join(', ')}`
     );
-    lines.push('(Adjuntaré estos archivos en este chat si es necesario.)');
   }
 
   return lines.join('\n');
@@ -98,13 +121,29 @@ export function downloadTextFile(filename: string, content: string, mime = 'text
 }
 
 export function exportTemplateJson(template: BusinessTemplate) {
-  const safeName = template.profile.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '') || 'plantilla-negocio';
+  const safeName =
+    template.profile.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '') || 'plantilla-negocio';
   downloadTextFile(
-    `${safeName}-plantilla.json`,
+    `${safeName}-configuracion.json`,
     JSON.stringify(template, null, 2),
     'application/json;charset=utf-8'
   );
+}
+
+export function buildReceiptContent(businessName: string, record: ReservationRecord): string {
+  return [
+    `Comprobante de solicitud — ${businessName}`,
+    `Código de seguimiento: ${record.trackingCode}`,
+    `Estado actual: ${RESERVATION_STATUS_LABELS[record.status]}`,
+    '--------------------------------------------------',
+    buildSubmissionSummaryText(businessName, record),
+    '',
+    `Importe orientativo: ${formatCurrency(record.estimatedTotal, record.currencySymbol)}`,
+    record.businessNote ? `Respuesta del negocio: ${record.businessNote}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 }

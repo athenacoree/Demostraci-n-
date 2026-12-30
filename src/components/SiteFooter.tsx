@@ -1,18 +1,37 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { BusinessProfile } from '../types/template';
 
 interface SiteFooterProps {
   profile: BusinessProfile;
-  onOpenEditor: () => void;
+  onSecretAdminTrigger: () => void;
 }
 
-export const SiteFooter: React.FC<SiteFooterProps> = ({ profile, onOpenEditor }) => {
+export const SiteFooter: React.FC<SiteFooterProps> = ({
+  profile,
+  onSecretAdminTrigger,
+}) => {
+  const tapCountRef = useRef(0);
+  const timerRef = useRef<number | null>(null);
+
+  const handleCopyrightTap = () => {
+    tapCountRef.current += 1;
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    if (tapCountRef.current >= 3) {
+      tapCountRef.current = 0;
+      onSecretAdminTrigger();
+      return;
+    }
+    timerRef.current = window.setTimeout(() => {
+      tapCountRef.current = 0;
+    }, 1800);
+  };
+
   return (
     <footer
       className="border-t py-14"
       style={{
         borderColor: 'var(--border)',
-        backgroundColor: 'color-mix(in srgb, var(--surface) 45%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--surface) 48%, transparent)',
       }}
     >
       <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-5 sm:flex-row sm:items-end sm:justify-between sm:px-8">
@@ -29,22 +48,18 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ profile, onOpenEditor })
         </div>
 
         <div className="flex flex-wrap items-center gap-6 text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
-          <a href="#inicio" className="transition-colors hover:text-[var(--ink)]">
-            Inicio
+          <a href="#servicios" className="transition-colors hover:text-[var(--ink)]">
+            Servicios
           </a>
-          <a href="#galeria" className="transition-colors hover:text-[var(--ink)]">
-            Galería
+          <a href="#catalogo" className="transition-colors hover:text-[var(--ink)]">
+            Catálogo
+          </a>
+          <a href="#nosotros" className="transition-colors hover:text-[var(--ink)]">
+            Nosotros
           </a>
           <a href="#reservas" className="transition-colors hover:text-[var(--ink)]">
-            Reservas
+            Reservar
           </a>
-          <button
-            type="button"
-            onClick={onOpenEditor}
-            className="cursor-pointer transition-colors hover:text-[var(--ink)]"
-          >
-            Editar plantilla
-          </button>
         </div>
       </div>
 
@@ -55,8 +70,16 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ profile, onOpenEditor })
           color: 'var(--ink-muted)',
         }}
       >
-        <span>© {new Date().getFullYear()} {profile.name}. Todos los derechos reservados.</span>
-        <span>Plantilla web estática editable con guardado local y exportación JSON.</span>
+        <span>
+          <span
+            onClick={handleCopyrightTap}
+            className="select-none"
+          >
+            ©
+          </span>{' '}
+          {new Date().getFullYear()} {profile.name}. Todos los derechos reservados.
+        </span>
+        <span>{profile.subtitle}</span>
       </div>
     </footer>
   );

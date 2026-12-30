@@ -1,16 +1,33 @@
-export type PaletteId = 'adaptive' | 'linen-olive' | 'obsidian-amber' | 'mineral-slate' | 'parchment-espresso';
+export type BusinessType =
+  | 'gastronomia'
+  | 'floristeria'
+  | 'bienestar'
+  | 'estudio-creativo'
+  | 'boutique'
+  | 'servicios';
+
+export type PaletteId =
+  | 'adaptive'
+  | 'linen-olive'
+  | 'obsidian-amber'
+  | 'mineral-slate'
+  | 'parchment-espresso';
 
 export type FontPairingId = 'editorial' | 'architectural' | 'gallery';
 
 export type BubblePhysicsMode = 'gravity' | 'float' | 'orbit';
-
-export type GalleryLayoutMode = 'grid' | 'mosaic' | 'list';
 
 export type OfferingCategory = 'Experiencias' | 'Pedidos' | 'Espacios';
 
 export type FormMode = 'reservation' | 'order';
 
 export type CustomFieldType = 'text' | 'textarea' | 'select';
+
+export type ReservationStatus =
+  | 'received'
+  | 'confirmed'
+  | 'cancelled'
+  | 'completed';
 
 export interface PaletteDefinition {
   id: PaletteId;
@@ -72,14 +89,18 @@ export interface CustomFormField {
 
 export interface BusinessProfile {
   name: string;
+  businessType: BusinessType;
+  logoUrl?: string;
   headlinePrimary: string;
   headlineAccent: string;
   subtitle: string;
   description: string;
+  aboutStory: string;
   location: string;
   hours: string;
   whatsappPhone: string;
   webhookUrl: string;
+  hasExternalIntegration?: boolean;
   contactEmail: string;
   currencySymbol: string;
   reservationLeadText: string;
@@ -89,13 +110,18 @@ export interface BusinessProfile {
   fileAttachmentHint: string;
 }
 
+export interface DesignPreferences {
+  autoAdapt: boolean;
+  overridePaletteId?: PaletteId;
+  overrideFontPairingId?: FontPairingId;
+  overrideBubbleMode?: BubblePhysicsMode;
+}
+
 export interface BusinessTemplate {
   profile: BusinessProfile;
   offerings: OfferingItem[];
   customFields: CustomFormField[];
-  paletteId: PaletteId;
-  fontPairingId: FontPairingId;
-  bubbleMode: BubblePhysicsMode;
+  design: DesignPreferences;
 }
 
 export interface ExtractedColors {
@@ -106,21 +132,56 @@ export interface ExtractedColors {
   ambientC: string;
 }
 
-export interface SubmissionRecord {
+export interface AdaptiveDesignReport {
+  isDark: boolean;
+  dominantHex: string;
+  secondaryHex: string;
+  contrastRatioAccent: number;
+  contrastRatioText: number;
+  analyzedImagesCount: number;
+  selectedFontId: FontPairingId;
+  selectedBubbleMode: BubblePhysicsMode;
+  cardRadiusPx: number;
+  photoFilter: string;
+  reasoningSummary: string;
+  tokens: {
+    canvas: string;
+    surface: string;
+    surfaceSubtle: string;
+    ink: string;
+    inkMuted: string;
+    border: string;
+    accent: string;
+    accentInk: string;
+    ambientA: string;
+    ambientB: string;
+    ambientC: string;
+    bubbleRim: string;
+  };
+}
+
+export interface ReservationRecord {
   id: string;
+  trackingCode: string;
   createdAt: string;
+  updatedAt: string;
   mode: FormMode;
+  status: ReservationStatus;
+  offeringId?: string;
   offeringTitle: string;
-  customerName: string;
-  customerPhone: string;
-  customerEmail: string;
+  estimatedTotal: number;
+  currencySymbol: string;
+  customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
   date: string;
   time: string;
   quantity: number;
-  notes: string;
-  customValues: Record<string, string>;
-  attachments: { name: string; sizeLabel: string; type: string }[];
+  notes?: string;
+  customValues?: Record<string, string>;
+  attachments?: { name: string; sizeLabel: string; type: string; url?: string }[];
   whatsappUrl: string;
-  webhookStatus: 'none' | 'sent' | 'error';
-  webhookMessage?: string;
+  businessNote: string;
+  webhookStatus: 'not_configured' | 'sent' | 'error';
+  webhookDetail?: string;
 }

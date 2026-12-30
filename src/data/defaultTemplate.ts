@@ -1,14 +1,24 @@
 import {
   BusinessTemplate,
+  BusinessType,
   FontPairingDefinition,
   PaletteDefinition,
 } from '../types/template';
+
+export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
+  gastronomia: 'Gastronomía, café y mesa privada',
+  floristeria: 'Florería, botánica y eventos',
+  bienestar: 'Bienestar, spa y estudio corporal',
+  'estudio-creativo': 'Estudio creativo, diseño y arquitectura',
+  boutique: 'Boutique, artesanía y regalos',
+  servicios: 'Servicios profesionales y consultoría',
+};
 
 export const PALETTE_DEFINITIONS: PaletteDefinition[] = [
   {
     id: 'adaptive',
     name: 'Adaptativa',
-    description: 'Se ajusta automáticamente a la luz y tono de cada foto activa.',
+    description: 'Se calcula automáticamente según las fotos y la identidad del negocio.',
     isDark: false,
     canvas: '#f7f6f2',
     surface: '#ffffff',
@@ -126,7 +136,7 @@ export const FONT_PAIRINGS: FontPairingDefinition[] = [
   {
     id: 'gallery',
     name: 'Galería Clásica',
-    description: 'Alto contraste refinado para marcas de autor y alta hospitalidad.',
+    description: 'Alto contraste refinado para marcas de autor y hospitalidad.',
     display: "'Cormorant Garamond', Georgia, serif",
     body: "'Manrope', system-ui, sans-serif",
     mono: "'JetBrains Mono', ui-monospace, monospace",
@@ -138,24 +148,29 @@ export const FONT_PAIRINGS: FontPairingDefinition[] = [
 export const DEFAULT_TEMPLATE: BusinessTemplate = {
   profile: {
     name: 'Casa Marfil',
+    businessType: 'gastronomia',
+    logoUrl: '',
     headlinePrimary: 'Objetos, mesa',
     headlineAccent: 'y luz natural.',
     subtitle: 'Estudio culinario, florería de autor y pedidos por encargo',
     description:
-      'Explora cada servicio tocando o desplazando las burbujas flotantes. La luz ambiental se adapta a los matices de cada fotografía. Edita cualquier texto, imagen o campo desde el panel de personalización.',
+      'Desayunos de temporada, arreglos botánicos y comedor privado bajo reserva. Trabajamos con pequeños lotes, cerámica local y entregas cuidadas.',
+    aboutStory:
+      'Casa Marfil nació como un espacio tranquilo donde convergen cocina de estación, flores cortadas cada mañana y piezas hechas a mano. Recibimos grupos pequeños en nuestro salón y preparamos encargos personalizados con confirmación directa.',
     location: 'Calle Almagro 24, Madrid',
     hours: 'Miércoles a domingo · 09:30 a 22:00',
     whatsappPhone: '34600123456',
     webhookUrl: '',
+    hasExternalIntegration: false,
     contactEmail: 'hola@casamarfil.es',
     currencySymbol: '€',
     reservationLeadText:
-      'Reserva una mesa, una sesión privada o una visita al taller. Te confirmamos al instante por WhatsApp.',
+      'Completa el formulario para solicitar mesa o sesión privada. Tu solicitud quedará registrada con un código de seguimiento para consultar su estado en todo momento.',
     orderLeadText:
-      'Encarga ramos, cajas de repostería o velas botánicas. Adjunta tu inspiración si deseas algo a medida.',
+      'Solicita ramos, cajas de obrador o velas botánicas. Puedes adjuntar referencias visuales si necesitas una combinación específica.',
     availableTimeSlots: ['10:00', '11:30', '13:30', '16:00', '18:30', '20:30'],
     allowFileAttachments: true,
-    fileAttachmentHint: 'Adjunta una imagen de referencia, invitación o paleta (JPG, PNG o PDF).',
+    fileAttachmentHint: 'Adjunta una imagen de referencia o documento (JPG, PNG o PDF).',
   },
   offerings: [
     {
@@ -223,7 +238,7 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
       imageAlt: 'Caja de lino abierta con croissants y tartaletas de pistacho e higos',
       bubbleSize: 'md',
       bookingMode: 'order',
-      featured: true,
+      featured: false,
       fallbackColor: '#8e9673',
     },
     {
@@ -257,7 +272,7 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
       imageAlt: 'Vela acanalada de cera de abeja, difusor ámbar y eucalipto sobre piedra caliza',
       bubbleSize: 'sm',
       bookingMode: 'order',
-      featured: true,
+      featured: false,
       fallbackColor: '#a69262',
     },
   ],
@@ -288,10 +303,7 @@ export const DEFAULT_TEMPLATE: BusinessTemplate = {
       appliesTo: 'order',
     },
   ],
-  paletteId: 'adaptive',
-  fontPairingId: 'editorial',
-  bubbleMode: 'float',
+  design: {
+    autoAdapt: true,
+  },
 };
-
-export const STORAGE_KEY_TEMPLATE = 'casa_marfil_template_v1';
-export const STORAGE_KEY_SUBMISSIONS = 'casa_marfil_submissions_v1';

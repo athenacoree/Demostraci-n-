@@ -3,13 +3,13 @@ import { Menu, X } from 'lucide-react';
 
 interface TopNavProps {
   businessName: string;
-  onOpenEditor: () => void;
+  logoUrl?: string;
   onScrollToBooking: () => void;
 }
 
 export const TopNav: React.FC<TopNavProps> = ({
   businessName,
-  onOpenEditor,
+  logoUrl,
   onScrollToBooking,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -18,54 +18,61 @@ export const TopNav: React.FC<TopNavProps> = ({
     <header
       className="sticky top-0 z-40 w-full backdrop-blur-xl transition-colors duration-500"
       style={{
-        backgroundColor: 'color-mix(in srgb, var(--canvas) 78%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--canvas) 82%, transparent)',
         borderBottom: '1px solid var(--border)',
       }}
     >
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-8 px-5 sm:px-8">
-        {/* Zone 1: Single-element display wordmark */}
+        {/* Zone 1: Single-line business wordmark (with optional small logo) */}
         <a
           href="#inicio"
-          className="font-display text-xl font-medium tracking-tight whitespace-nowrap shrink-0 transition-opacity hover:opacity-80"
+          className="inline-flex items-center gap-2.5 font-display text-xl font-medium tracking-tight whitespace-nowrap shrink-0 transition-opacity hover:opacity-80"
           style={{ color: 'var(--ink)' }}
         >
-          {businessName}
+          {logoUrl ? (
+            <img
+              src={logoUrl}
+              alt={businessName}
+              referrerPolicy="no-referrer"
+              className="h-7 w-7 rounded-lg object-cover"
+            />
+          ) : null}
+          <span>{businessName}</span>
         </a>
 
-        {/* Zone 2: 4 concise single-line text links */}
+        {/* Zone 2: 4 clean public navigation links (zero admin/editor leaks) */}
         <nav
           aria-label="Navegación principal"
           className="hidden items-center gap-7 text-sm font-medium md:flex"
           style={{ color: 'var(--ink-muted)' }}
         >
           <a
-            href="#inicio"
+            href="#servicios"
             className="whitespace-nowrap shrink-0 underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
           >
-            Ofertas
+            Servicios
           </a>
           <a
-            href="#galeria"
+            href="#catalogo"
             className="whitespace-nowrap shrink-0 underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
           >
-            Galería
+            Catálogo
           </a>
           <a
-            href="#reservas"
+            href="#nosotros"
             className="whitespace-nowrap shrink-0 underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
           >
-            Reservas
+            Nosotros
           </a>
-          <button
-            type="button"
-            onClick={onOpenEditor}
-            className="cursor-pointer whitespace-nowrap shrink-0 underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
+          <a
+            href="#contacto"
+            className="whitespace-nowrap shrink-0 underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
           >
-            Editar
-          </button>
+            Contacto
+          </a>
         </nav>
 
-        {/* Zone 3: 1 primary action */}
+        {/* Zone 3: 1 primary CTA */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -91,7 +98,6 @@ export const TopNav: React.FC<TopNavProps> = ({
         </div>
       </div>
 
-      {/* Mobile slide-down nav */}
       {mobileOpen && (
         <nav
           aria-label="Navegación móvil"
@@ -102,37 +108,18 @@ export const TopNav: React.FC<TopNavProps> = ({
           }}
         >
           <div className="flex flex-col gap-3 text-sm font-medium" style={{ color: 'var(--ink)' }}>
-            <a
-              href="#inicio"
-              onClick={() => setMobileOpen(false)}
-              className="py-1.5 whitespace-nowrap"
-            >
-              Ofertas
+            <a href="#servicios" onClick={() => setMobileOpen(false)} className="py-1.5 whitespace-nowrap">
+              Servicios
             </a>
-            <a
-              href="#galeria"
-              onClick={() => setMobileOpen(false)}
-              className="py-1.5 whitespace-nowrap"
-            >
-              Galería
+            <a href="#catalogo" onClick={() => setMobileOpen(false)} className="py-1.5 whitespace-nowrap">
+              Catálogo
             </a>
-            <a
-              href="#reservas"
-              onClick={() => setMobileOpen(false)}
-              className="py-1.5 whitespace-nowrap"
-            >
-              Reservas
+            <a href="#nosotros" onClick={() => setMobileOpen(false)} className="py-1.5 whitespace-nowrap">
+              Nosotros
             </a>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenEditor();
-              }}
-              className="cursor-pointer py-1.5 text-left whitespace-nowrap"
-            >
-              Editar plantilla
-            </button>
+            <a href="#contacto" onClick={() => setMobileOpen(false)} className="py-1.5 whitespace-nowrap">
+              Contacto
+            </a>
           </div>
         </nav>
       )}
