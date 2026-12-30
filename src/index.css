@@ -1,0 +1,160 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --canvas: #f7f6f2;
+  --surface: #ffffff;
+  --surface-subtle: #efede6;
+  --ink: #1b1a17;
+  --ink-muted: #5c5950;
+  --border: rgba(27, 26, 23, 0.11);
+  --accent: #3d5245;
+  --accent-ink: #f7f6f2;
+  --ambient-a: #d8dfd2;
+  --ambient-b: #e6dcc8;
+  --ambient-c: #cfdad5;
+  --bubble-rim: rgba(255, 255, 255, 0.72);
+  --shadow-soft: 0 24px 60px -24px rgba(27, 26, 23, 0.18), 0 8px 24px -10px rgba(27, 26, 23, 0.08);
+  --shadow-float: 0 32px 72px -28px rgba(27, 26, 23, 0.22), 0 12px 30px -12px rgba(27, 26, 23, 0.1);
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark {
+  --canvas: #121210;
+  --surface: #1b1b18;
+  --surface-subtle: #23221e;
+  --ink: #f3f1ea;
+  --ink-muted: #aba699;
+  --border: rgba(243, 241, 234, 0.12);
+  --accent: #c7a974;
+  --accent-ink: #121210;
+  --ambient-a: #2f2a1f;
+  --ambient-b: #1e2824;
+  --ambient-c: #2b241d;
+  --bubble-rim: rgba(255, 255, 255, 0.22);
+  --shadow-soft: 0 28px 68px -24px rgba(0, 0, 0, 0.65), 0 10px 28px -12px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 36px 80px -24px rgba(0, 0, 0, 0.78), 0 16px 36px -14px rgba(0, 0, 0, 0.55);
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-body);
+  background-color: var(--canvas);
+  color: var(--ink);
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  transition: background-color 650ms var(--ease-spring), color 500ms var(--ease-spring);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Smooth ambient bloom drift (compositor-only) */
+@keyframes ambientDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, 4%, 0) scale(1.06);
+  }
+}
+
+@keyframes ambientDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes subtitleFadeIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes softReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ambient-blob-a {
+  animation: ambientDriftA 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ambient-blob-b {
+  animation: ambientDriftB 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.subtitle-animate {
+  animation: subtitleFadeIn 780ms var(--ease-spring) both;
+}
+
+.modal-reveal {
+  animation: softReveal 260ms var(--ease-spring) both;
+}
+
+/* Tactile focus ring */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Subtle range input */
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-blob-a,
+  .ambient-blob-b,
+  .subtitle-animate,
+  .modal-reveal {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

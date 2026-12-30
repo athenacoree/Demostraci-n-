@@ -1,0 +1,6 @@
+{
+  "name": "Casa Marfil — Plantilla Web Editorial para Negocios",
+  "description": "Plantilla web estática personalizable para negocios con galería de burbujas físicas con gravedad, iluminación ambiental adaptativa a las fotos, paletas intercambiables, tipografías editoriales y formularios de reservas y pedidos con WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
