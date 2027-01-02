@@ -3,7 +3,7 @@ const APP_SCOPE = new URL('./', self.location).pathname;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll([APP_SCOPE, APP_SCOPE + 'index.html', APP_SCOPE + 'manifest.webmanifest', APP_SCOPE + 'icon.svg']);
+    await cache.addAll([APP_SCOPE, APP_SCOPE + 'index.html', APP_SCOPE + 'manifest.webmanifest', APP_SCOPE + 'icon.svg?v=2']);
     if (!self.registration.active) await self.skipWaiting();
   })());
 });
