@@ -214,6 +214,43 @@ body.modal-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden;overs
 .service{border-radius:21px}
 }
 @media(prefers-reduced-motion:reduce){.photo-focus-image{transition:none!important}}
+
+/* Final responsive gallery refinement + smoother mobile scrolling */
+#gallery .reel-wrap{width:100%;min-height:0;height:auto;padding:24px 0 8px;overflow:visible}
+#gallery .reel{height:auto;min-height:0;overflow:hidden;padding:0 12px}
+#gallery .reel-card{width:min(100%,650px);height:auto;inset:0 12px;width:calc(100% - 24px)}
+#gallery .reel-card img,#gallery .reel-card:nth-child(even) img{
+ height:clamp(300px,52vw,490px);width:100%;border-radius:10px;
+ border:1px solid rgba(255,255,255,.82);
+ box-shadow:0 22px 48px rgba(28,26,22,.17),0 1px 0 rgba(255,255,255,.8) inset;
+ object-position:center;filter:saturate(.84)
+}
+#gallery .reel-card figcaption{padding-top:16px}
+.photo-drawer-backdrop{display:flex;align-items:center;justify-content:center;padding:24px;gap:clamp(22px,4vw,58px)}
+.photo-focus-image{position:relative;left:auto;top:auto;flex:0 1  min(43vw,500px);width:min(43vw,500px);height:min(72vh,620px);transform:translateY(16px) scale(.97);border-radius:12px;opacity:0}
+.photo-drawer-backdrop.open .photo-focus-image{transform:translateY(0) scale(1)}
+.photo-drawer{position:relative;left:auto;right:auto;top:auto;bottom:auto;flex:0 1 410px;width:min(410px,38vw);transform:translateY(20px) scale(.98);max-height:calc(100vh - 48px);overflow-y:auto}
+.photo-drawer-backdrop.open .photo-drawer{transform:translateY(0) scale(1)}
+@media(max-width:760px){
+ #gallery .reel-wrap{height:auto;min-height:0;padding:16px 0 4px}
+ #gallery .reel{height:auto;min-height:0;padding:0 3px}
+ #gallery .reel-card{inset:0 3px;width:calc(100% - 6px)}
+ #gallery .reel-card img,#gallery .reel-card:nth-child(even) img{height:clamp(285px,92vw,390px);border-radius:9px}
+ .photo-drawer-backdrop{display:flex;flex-direction:column;justify-content:flex-start;gap:14px;padding: max(24px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));overflow-y:auto}
+ .photo-focus-image{flex:none;width:min(78vw,360px);height:min(39vh,330px);margin-top:2vh;border-radius:10px;transform:translateY(12px) scale(.98)}
+ .photo-drawer{flex:none;width:min(100%,520px);max-height:none;overflow:visible;margin:0 auto;padding:18px 16px 16px;border-radius:24px;transform:translateY(18px) scale(.98)}
+ .photo-drawer-backdrop.open .photo-drawer{transform:translateY(0) scale(1)}
+ .drawer-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+ .glass-action{min-height:82px;padding:10px 5px}
+}
+@media(max-width:390px){.drawer-actions{grid-template-columns:1fr}.glass-action{min-height:58px;flex-direction:row;justify-content:flex-start;padding:10px 14px}.glass-icon{flex:none}}
+/* Reduce expensive paint work on smaller phones without removing visual depth */
+@media(max-width:760px){
+ .nav{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+ .photo-drawer-backdrop,.service-modal-backdrop,.booking-modal-backdrop{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+ .service,.details>div:has(.hours),.details>div:has(.address){backdrop-filter:none;-webkit-backdrop-filter:none}
+ .reel-card img{backface-visibility:hidden}
+}
 </style></head>
 <body>
 <div class="preview">Independent website concept · Not an official website</div>
@@ -229,7 +266,7 @@ body.modal-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden;overs
 <div class="wrap">
 <section class="section" id="gallery"><div class="section-head"><div><div class="eyebrow">A look inside</div><h2>The Fades by KH<br><i>experience.</i></h2></div><div class="reel-controls"><button class="circle" id="prev" aria-label="Previous photos">←</button><button class="circle" id="next" aria-label="Next photos">→</button></div></div>
 <div class="reel-wrap"><div class="reel" id="reel" aria-label="Fades by KH photo gallery">
-<figure class="reel-card is-active"><img src="https://images.unsplash.com/photo-1653875700322-cf550d9a52ff?auto=format&fit=crop&w=1200&q=85" alt="Barber working on a client's haircut at Fades by KH" loading="lazy"><figcaption><span>Precision in every detail</span><span>01 / 04</span></figcaption><button class="book-style" data-style="Style from photo 01">Book this style ↗</button></figure>
+<figure class="reel-card is-active"><img src="https://images.unsplash.com/photo-1653875700322-cf550d9a52ff?auto=format&fit=crop&w=1200&q=85" alt="Barber working on a client's haircut at Fades by KH" loading="eager" decoding="async"><figcaption><span>Precision in every detail</span><span>01 / 04</span></figcaption><button class="book-style" data-style="Style from photo 01">Book this style ↗</button></figure>
 <figure class="reel-card"><img src="https://images.unsplash.com/photo-1593702233354-259d1f794ed1?auto=format&fit=crop&w=1200&q=85" alt="Close-up of a barber working with clippers" loading="lazy"><figcaption><span>Inside the shop</span><span>02 / 04</span></figcaption><button class="book-style" data-style="Style from photo 02">Book this style ↗</button></figure>
 <figure class="reel-card"><img src="https://images.unsplash.com/photo-1761931403671-d020a14928d9?auto=format&fit=crop&w=1200&q=85" alt="Close-up detail of a barber working with hair" loading="lazy"><figcaption><span>Right here in Petersham</span><span>03 / 04</span></figcaption><button class="book-style" data-style="Style from photo 03">Book this style ↗</button></figure>
 <figure class="reel-card"><img src="https://images.unsplash.com/photo-1653875700322-cf550d9a52ff?auto=format&fit=crop&w=1200&q=85" alt="Barber giving a haircut in a barbershop" loading="lazy"><figcaption><span>Find your local barber</span><span>04 / 04</span></figcaption><button class="book-style" data-style="Style from photo 04">Book this style ↗</button></figure>
@@ -252,8 +289,9 @@ body.modal-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden;overs
 </div>
 <script>
 (()=>{
-const lockGlassPage=()=>{if(document.body.classList.contains('modal-locked'))return;window.__glassScrollY=window.scrollY;document.body.style.top=(-window.__glassScrollY)+'px';document.body.classList.add('modal-locked')};
-const unlockGlassPage=()=>{if(!document.body.classList.contains('modal-locked'))return;const y=window.__glassScrollY||0;document.body.classList.remove('modal-locked');document.body.style.top='';window.scrollTo(0,y)};
+window.lockGlassPage=()=>{if(document.body.classList.contains('modal-locked'))return;window.__glassScrollY=window.scrollY;document.body.style.top=(-window.__glassScrollY)+'px';document.body.classList.add('modal-locked')};
+window.unlockGlassPage=()=>{if(!document.body.classList.contains('modal-locked'))return;const y=window.__glassScrollY||0;document.body.classList.remove('modal-locked');document.body.style.top='';window.scrollTo(0,y)};
+const lockGlassPage=window.lockGlassPage,unlockGlassPage=window.unlockGlassPage;
 const reel=document.getElementById('reel'),cards=[...reel.querySelectorAll('.reel-card')],prev=document.getElementById('prev'),next=document.getElementById('next');let index=0,timer=null,paused=false,locked=false;const progress=document.createElement('div');progress.className='story-progress';progress.setAttribute('aria-hidden','true');cards.forEach(()=>{const seg=document.createElement('span');seg.innerHTML='<i></i>';progress.appendChild(seg)});reel.parentElement.appendChild(progress);const bars=[...progress.children];const show=(n,dir=1)=>{if(locked)return;const nextIndex=(n+cards.length)%cards.length;if(nextIndex===index)return;locked=true;const old=index,leaving=cards[old],incoming=cards[nextIndex];leaving.classList.remove('is-active','leaving-left','leaving-right');leaving.classList.add(dir>0?'leaving-left':'leaving-right');incoming.classList.remove('leaving-left','leaving-right');incoming.classList.add('is-active');index=nextIndex;cards.forEach((card,i)=>card.setAttribute('aria-hidden',i===index?'false':'true'));bars.forEach((bar,i)=>{bar.classList.toggle('done',i<index);bar.classList.toggle('current',i===index);const fill=bar.querySelector('i');fill.style.animation='none';if(i===index){void fill.offsetWidth;fill.style.animation=''}});setTimeout(()=>{leaving.classList.remove('leaving-left','leaving-right');locked=false},1080)};const step=()=>show(index+1,1);const start=()=>{clearInterval(timer);timer=setInterval(()=>{if(!paused&&!document.hidden)step()},5600)};prev.addEventListener('click',()=>{show(index-1,-1);start()});next.addEventListener('click',()=>{show(index+1,1);start()});reel.addEventListener('mouseenter',()=>paused=true);reel.addEventListener('mouseleave',()=>paused=false);reel.addEventListener('focusin',()=>paused=true);reel.addEventListener('focusout',()=>paused=false);document.addEventListener('visibilitychange',()=>{if(!document.hidden)start();else clearInterval(timer)});show(0);start();const drawer=document.getElementById('photo-drawer'),drawerCopy=document.getElementById('drawer-copy');let selectedStyle='';const openDrawer=card=>{selectedStyle=card.querySelector('.book-style').dataset.style;document.getElementById('drawer-photo-image').src=card.querySelector('img').src;drawerCopy.textContent=card.querySelector('figcaption span').textContent+' · Choose what you would like to do next.';drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');lockGlassPage();paused=true;clearInterval(timer)};const closeDrawer=()=>{drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');unlockGlassPage();paused=false;start()};cards.forEach(card=>{card.querySelector('img').addEventListener('click',()=>openDrawer(card));card.querySelector('.book-style').addEventListener('click',e=>{e.stopPropagation();openDrawer(card)})});document.getElementById('drawer-close').addEventListener('click',closeDrawer);document.getElementById('drawer-close-action').addEventListener('click',closeDrawer);drawer.addEventListener('click',e=>{if(e.target===drawer)closeDrawer()});document.getElementById('drawer-book').addEventListener('click',()=>{const style=selectedStyle;closeDrawer();document.dispatchEvent(new CustomEvent('gallery-book-style',{detail:style}))});document.getElementById('drawer-services').addEventListener('click',()=>{closeDrawer();document.getElementById('service-modal').classList.add('open');document.getElementById('service-modal').setAttribute('aria-hidden','false');lockGlassPage()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('open'))closeDrawer()});})();
 </script>
 <script>
@@ -264,8 +302,9 @@ function drawTimes(){times.innerHTML='';chosen.value='';['9:00 am','10:00 am','1
 function open(style){activePhoto=style||'';photo.src=activePhoto?document.querySelector('.reel-card .book-style[data-style="'+CSS.escape(activePhoto)+'"]')?.closest('.reel-card')?.querySelector('img')?.src||document.querySelector('.reel-card img').src:document.querySelector('.reel-card.is-active img')?.src||document.querySelector('.reel-card img').src;note.textContent=style?'Selected from gallery: '+style+'. Choose your preferred date and time.':'No photo selected — choose any service and appointment time.';service.value=style?'Style shown in gallery':'Haircut';result.classList.remove('show');modal.classList.add('open');lockGlassPage();drawTimes();}
 function close(){modal.classList.remove('open');unlockGlassPage();}
 document.addEventListener('gallery-book-style',e=>open(e.detail));
+document.addEventListener('service-booking',e=>{open('');if(e.detail)service.value=e.detail;});
 document.getElementById('open-general-booking').addEventListener('click',()=>open(''));
-document.getElementById('booking-close').addEventListener('click',close);const serviceModal=document.getElementById('service-modal');const closeServices=()=>{serviceModal.classList.remove('open');serviceModal.setAttribute('aria-hidden','true');unlockGlassPage()};document.getElementById('service-modal-close').addEventListener('click',closeServices);serviceModal.addEventListener('click',e=>{if(e.target===serviceModal)closeServices()});serviceModal.querySelectorAll('.service-choice').forEach(b=>b.addEventListener('click',()=>{closeServices();open('');service.value=b.dataset.service}));document.getElementById('service-modal-book').addEventListener('click',()=>{closeServices();open('')});
+document.getElementById('booking-close').addEventListener('click',close);const serviceModal=document.getElementById('service-modal');const closeServices=()=>{serviceModal.classList.remove('open');serviceModal.setAttribute('aria-hidden','true');unlockGlassPage()};document.getElementById('service-modal-close').addEventListener('click',closeServices);serviceModal.addEventListener('click',e=>{if(e.target===serviceModal)closeServices()});serviceModal.querySelectorAll('.service-choice').forEach(b=>b.addEventListener('click',()=>{closeServices();document.dispatchEvent(new CustomEvent('service-booking',{detail:b.dataset.service}))}));document.getElementById('service-modal-book').addEventListener('click',()=>{closeServices();document.dispatchEvent(new CustomEvent('service-booking',{detail:''}))});
 modal.addEventListener('click',e=>{if(e.target===modal)close();});document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();closeServices()}});date.addEventListener('change',drawTimes);
 document.getElementById('booking-form').addEventListener('submit',e=>{e.preventDefault();if(!chosen.value){result.textContent='Please choose one of the sample time slots.';result.classList.add('show');return;}const d=new Date(date.value+'T12:00:00').toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});result.innerHTML='<b>Demo booking preview</b><br>'+d+' at '+chosen.value+'<br>'+service.value+'<br>Nothing has been sent and no appointment has been made.';result.classList.add('show');});
 })();
