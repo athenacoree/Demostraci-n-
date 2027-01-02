@@ -13,6 +13,63 @@
 @media(max-width:850px){.shell{width:calc(100% - 32px)}.nav{height:70px}.navlinks{display:none}.hero{grid-template-columns:1fr;gap:30px;padding:48px 0 62px}.hero h1{font-size:clamp(57px,14vw,82px)}.hero-visual{height:440px}.hero-note{left:-5px;bottom:20px}.hero-rating{right:-5px;top:18px}.section{padding:67px 0}.section-head{align-items:flex-start;display:block}.section-head p{margin-top:14px}.dish-grid{grid-template-columns:repeat(2,1fr)}.dish-photo-wrap{height:190px}.combo-layout{grid-template-columns:1fr}.story{grid-template-columns:1fr;gap:30px}.story-photo{height:370px}.contact{grid-template-columns:1fr;padding:30px 24px}.rating-row{grid-template-columns:1fr 1fr 1fr}.rating-cell{padding:20px 12px}.rating-cell strong{font-size:29px}}
 @media(max-width:520px){.shell{width:calc(100% - 28px)}.brand{font-size:17px}.hero{padding-top:37px}.hero-visual{height:360px}.hero-photo{border-radius:5px 100px 5px 5px}.hero-note{padding:12px 14px;border-radius:18px}.hero-rating{padding:12px 14px;border-radius:18px}.hero-meta{gap:12px}.section{padding:58px 0}.dish-grid{grid-template-columns:1fr;gap:14px}.dish{display:grid;grid-template-columns:112px 1fr;min-height:155px}.dish-photo-wrap{height:100%;min-height:155px}.dish-body{padding:14px}.dish h3{font-size:19px}.dish-desc{font-size:9px;min-height:0;margin:7px 0}.dish-price{font-size:10px}.dish-tag{font-size:8px;top:8px;left:7px;padding:5px 7px}.choice-list{grid-template-columns:1fr}.combo-panel,.total-panel{padding:23px}.rating-row{grid-template-columns:1fr}.rating-cell{padding:18px 20px}.story-photo{height:300px;border-radius:5px 90px 5px 5px}.contact{padding:28px 20px}.footer{display:block}.footer span{display:block;margin-top:8px}.mobile-cta{display:flex;position:fixed;bottom:10px;left:10px;right:10px;z-index:40;justify-content:space-between;align-items:center;padding:9px 10px 9px 17px;border-radius:999px;background:#ffffffe0;border:1px solid #fff;box-shadow:0 12px 40px #17171320;backdrop-filter:blur(20px)}.mobile-cta span{font-size:10px;font-weight:700}.mobile-cta .btn{padding:11px 17px}.footer{padding-bottom:90px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Dish detail experience */
+.dish{cursor:pointer;position:relative}.dish:focus-visible{outline:2px solid #aa8a52;outline-offset:4px}
+.dish:after{content:"ОТКРЫТЬ БЛЮДО ↗";position:absolute;right:15px;top:15px;background:#1b1a16d9;color:#fff;border:1px solid #ffffff65;border-radius:99px;padding:8px 11px;font-size:8px;letter-spacing:.1em;opacity:0;transform:translateY(5px);transition:.3s;pointer-events:none}.dish:hover:after{opacity:1;transform:none}
+.detail-overlay{position:fixed;inset:0;z-index:150;background:rgba(17,16,13,.58);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);display:grid;place-items:center;padding:22px;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.detail-overlay.open{opacity:1;visibility:visible}
+.detail-panel{width:min(1040px,100%);max-height:min(850px,calc(100dvh - 44px));overflow:auto;position:relative;display:grid;grid-template-columns:1.04fr .96fr;background:linear-gradient(145deg,rgba(250,247,240,.97),rgba(232,224,210,.96));border:1px solid #ffffffd9;border-radius:32px;box-shadow:0 40px 120px #0006;transform:translateY(35px) scale(.97);transition:transform .55s cubic-bezier(.16,1,.3,1);scrollbar-width:thin}
+.detail-overlay.open .detail-panel{transform:none}
+.detail-gallery{padding:16px;min-height:570px;display:flex;flex-direction:column;gap:12px}
+.detail-main-wrap{position:relative;overflow:hidden;border-radius:23px;flex:1;min-height:390px;background:#d9d0c0}
+.detail-main-img{width:100%;height:100%;min-height:390px;object-fit:cover;display:block;transition:opacity .25s,transform .8s cubic-bezier(.16,1,.3,1)}
+.detail-overlay.open .detail-main-img{animation:detailPhotoIn .8s both}
+@keyframes detailPhotoIn{from{transform:scale(1.07);filter:blur(5px);opacity:.5}to{transform:scale(1);filter:blur(0);opacity:1}}
+.detail-photo-count{position:absolute;left:15px;bottom:15px;padding:8px 12px;border-radius:99px;background:#191914b8;color:#fff;font-size:9px;backdrop-filter:blur(12px)}
+.detail-thumbs{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 6px}
+.detail-thumb{width:78px;height:65px;flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:13px;overflow:hidden;background:none;opacity:.65;transition:.25s}
+.detail-thumb.active{border-color:#a88b5a;opacity:1;transform:translateY(-2px)}
+.detail-thumb img{width:100%;height:100%;object-fit:cover}
+.detail-content{padding:39px 38px 34px;position:relative}
+.detail-close{position:absolute;right:22px;top:20px;width:42px;height:42px;border-radius:50%;border:1px solid #d8cfbf;background:#ffffffa8;font-size:22px;z-index:2;backdrop-filter:blur(12px)}
+.detail-kicker{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#9a8056;font-weight:700;margin:13px 0}
+.detail-title{font:500 clamp(34px,4vw,48px)/1.02 var(--serif);letter-spacing:-.04em;margin:8px 45px 12px 0}
+.detail-lead{font-size:12px;line-height:1.8;color:#756e62;margin:0 0 23px}
+.detail-price-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-top:1px solid #3b34251c;border-bottom:1px solid #3b34251c}
+.detail-price{font:500 30px var(--serif)}
+.detail-stars{font-size:10px;color:#8e754e;text-align:right}.detail-stars small{display:block;color:#857d70;font-size:8px}
+.detail-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+.detail-fact{background:#ffffffa3;border:1px solid #fff;border-radius:16px;padding:12px 10px}
+.detail-fact b{display:block;font:500 20px var(--serif);color:#4b412f}.detail-fact span{display:block;font-size:8px;color:#7a7265;margin-top:3px}
+.detail-subtitle{font:500 20px var(--serif);margin:23px 0 10px}
+.ingredient-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ingredient{display:flex;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:12px;background:#ffffff8c;font-size:9px;color:#625b50}
+.ingredient b{color:#29271f;white-space:nowrap}
+.detail-bottom{display:flex;align-items:center;gap:12px;margin-top:22px}
+.detail-add{flex:1;border:0;border-radius:99px;background:#1b1a16;color:#fff;padding:15px 20px;font-size:10px;font-weight:700;box-shadow:0 12px 25px #17171322;transition:.25s}
+.detail-add:hover{background:#8c7148;transform:translateY(-2px)}
+.detail-allergens{font-size:8px;line-height:1.6;color:#81796c;margin-top:12px}
+.detail-demo{display:inline-block;margin-top:14px;padding:7px 10px;border-radius:99px;background:#e6dccb;color:#756344;font-size:8px}
+body.detail-lock{overflow:hidden}
+@media(max-width:700px){
+.detail-overlay{padding:0;align-items:end}
+.detail-panel{display:flex;flex-direction:column;width:100%;max-height:94dvh;border-radius:27px 27px 0 0;border-bottom:0;transform:translateY(70px)}
+.detail-gallery{padding:10px 10px 0;min-height:0;gap:8px}
+.detail-main-wrap{min-height:0;height:37dvh;max-height:340px;flex:none;border-radius:19px}
+.detail-main-img{min-height:0;height:100%}
+.detail-thumbs{gap:7px}.detail-thumb{width:65px;height:54px}
+.detail-content{padding:17px 20px calc(22px + env(safe-area-inset-bottom))}
+.detail-close{right:18px;top:18px;background:#f8f4ecdf}
+.detail-kicker{margin-top:5px}.detail-title{font-size:34px;margin-top:5px}
+.detail-lead{margin-bottom:15px;font-size:11px}
+.detail-facts{margin:13px 0}.detail-fact{padding:9px}
+.detail-subtitle{margin:16px 0 8px}
+.ingredient-list{gap:6px}.ingredient{padding:8px;font-size:8px}
+.detail-bottom{margin-top:16px}
+}
+@media(prefers-reduced-motion:reduce){.detail-overlay,.detail-panel,.detail-main-img,.detail-thumb,.detail-add{transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -51,6 +108,28 @@
 <footer class="shell footer"><b>ЛУК & ФИЛ</b><span>Демонстрационная концепция сайта · Москва</span><span>© 2027 · Концепт для обсуждения</span></footer>
 <div class="mobile-cta"><span>ЛУК & ФИЛ · МЕНЮ</span><a class="btn" href="#menu">Выбрать блюдо</a></div>
 <div class="drawer-bg" id="drawerBg"><aside class="drawer"><div class="drawer-head"><h3>Ваш заказ</h3><button class="close" id="closeCart" aria-label="Закрыть">×</button></div><div class="cart-items" id="cartItems"><div class="empty">Пока ничего не добавлено. Выберите блюдо в меню.</div></div><div class="cart-total"><span>Итого</span><strong id="cartTotal">0 ₽</strong></div><p style="font-size:9px;color:#81796d">Демонстрация корзины. Отправка заказа и оплата пока не подключены.</p></aside></div>
+
+<div class="detail-overlay" id="detailOverlay" aria-hidden="true">
+ <section class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+  <div class="detail-gallery">
+   <div class="detail-main-wrap"><img class="detail-main-img" id="detailMainImage" src="" alt=""><span class="detail-photo-count" id="detailPhotoCount">01 / 03</span></div>
+   <div class="detail-thumbs" id="detailThumbs"></div>
+  </div>
+  <div class="detail-content">
+   <button class="detail-close" id="detailClose" aria-label="Закрыть">×</button>
+   <div class="detail-kicker" id="detailCategory">Фирменное блюдо</div>
+   <h2 class="detail-title" id="detailTitle">Название блюда</h2>
+   <p class="detail-lead" id="detailDescription"></p>
+   <div class="detail-price-row"><strong class="detail-price" id="detailPrice"></strong><div class="detail-stars" id="detailRating">★★★★★<small>Оценка макета</small></div></div>
+   <div class="detail-facts"><div class="detail-fact"><b id="detailWeight">—</b><span>Вес порции</span></div><div class="detail-fact"><b id="detailTime">—</b><span>Приготовление</span></div><div class="detail-fact"><b id="detailEnergy">—</b><span>Энергетическая ценность</span></div></div>
+   <h3 class="detail-subtitle">Состав блюда</h3><div class="ingredient-list" id="detailIngredients"></div>
+   <div class="detail-allergens" id="detailAllergens"></div>
+   <span class="detail-demo">Демонстрационные характеристики — требуют подтверждения шеф-поваром</span>
+   <div class="detail-bottom"><button class="detail-add" id="detailAdd">Добавить в заказ · 0 ₽</button></div>
+  </div>
+ </section>
+</div>
+
 <div class="demo-banner" id="toast"></div>
 <script>
 const money=n=>new Intl.NumberFormat('ru-RU').format(n)+' ₽';
@@ -60,7 +139,24 @@ document.querySelectorAll('.filter').forEach(btn=>btn.addEventListener('click',(
 let cart=[];
 function renderCart(){document.getElementById('cartCount').textContent=cart.reduce((a,x)=>a+x.qty,0);document.getElementById('cartTotal').textContent=money(cart.reduce((a,x)=>a+x.price*x.qty,0));const box=document.getElementById('cartItems');if(!cart.length){box.innerHTML='<div class="empty">Пока ничего не добавлено. Выберите блюдо в меню.</div>';return}box.innerHTML=cart.map((x,i)=>'<div class="cart-item"><div><b>'+x.name+'</b><small>'+money(x.price)+' × '+x.qty+'</small></div><div><b>'+money(x.price*x.qty)+'</b><br><button data-remove="'+i+'">Удалить</button></div></div>').join('');box.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);renderCart()})}
 function addItem(name,price){const found=cart.find(x=>x.name===name);if(found)found.qty++;else cart.push({name,price,qty:1});renderCart();notify('Добавлено: '+name)}
-document.querySelectorAll('.dish .add-btn').forEach(b=>b.addEventListener('click',()=>{const d=b.closest('.dish');addItem(d.dataset.name,+d.dataset.price)}));
+
+const dishDetails={
+pelmeni:{category:'Фирменное · выбор гостей',description:'Нежные домашние пельмени — сытная классика для уютного обеда. Подача с маслом, зеленью и соусом.',weight:'280 г',time:'18–22 мин',energy:'≈ 640 ккал',rating:'4.9',allergens:'Аллергены: глютен (пшеница), молочные продукты. Состав и аллергены необходимо уточнить у ресторана.',ingredients:[['Тесто пшеничное','90 г'],['Говядина','90 г'],['Лук репчатый','25 г'],['Сливочное масло','15 г'],['Сметанный соус','45 г'],['Зелень','5 г']],photos:['https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1400&q=88','https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=1200&q=85','https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1200&q=85']},
+borscht:{category:'Супы · русская классика',description:'Густой суп с насыщенным овощным вкусом. Подаётся горячим, со сметаной и зеленью.',weight:'350 г',time:'12–15 мин',energy:'≈ 320 ккал',rating:'4.8',allergens:'Аллергены: возможны молочные продукты при подаче со сметаной. Уточните состав у ресторана.',ingredients:[['Свёкла','75 г'],['Говяжий бульон','130 г'],['Капуста','45 г'],['Картофель','45 г'],['Морковь и лук','30 г'],['Сметана и зелень','25 г']],photos:['https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=88','https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=1200&q=85','https://images.unsplash.com/photo-1476124369491-e7c200f6b584?auto=format&fit=crop&w=1200&q=85']},
+ribeye:{category:'Основные блюда · мясо',description:'Стейк с выразительной текстурой и насыщенным вкусом. Степень прожарки и гарнир следует согласовать при заказе.',weight:'320 г',time:'20–28 мин',energy:'≈ 780 ккал',rating:'4.9',allergens:'Аллергены зависят от выбранного соуса и гарнира. Уточните у ресторана.',ingredients:[['Говядина рибай','250 г'],['Овощной гарнир','50 г'],['Сливочное масло','10 г'],['Травы и специи','5 г'],['Соус','25 г']],photos:['https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1400&q=88','https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=1200&q=85','https://images.unsplash.com/photo-1600891964599-f61ba0e24092?auto=format&fit=crop&w=1200&q=85']},
+seabass:{category:'Основные блюда · рыба',description:'Нежная рыба с деликатным вкусом и лёгким сезонным гарниром.',weight:'300 г',time:'18–24 мин',energy:'≈ 460 ккал',rating:'4.8',allergens:'Содержит рыбу. Возможны следы молочных продуктов в соусе.',ingredients:[['Сибас','220 г'],['Овощи сезонные','55 г'],['Оливковое масло','12 г'],['Лимон','8 г'],['Травы','5 г']],photos:['https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=1400&q=88','https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?auto=format&fit=crop&w=1200&q=85','https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=1200&q=85']},
+olivier:{category:'Салаты · авторская классика',description:'Знакомый салат в ресторанном прочтении — с говяжьим языком и нежной заправкой.',weight:'240 г',time:'8–12 мин',energy:'≈ 410 ккал',rating:'4.8',allergens:'Возможны яйца, горчица и молочные продукты в заправке. Требуется уточнение.',ingredients:[['Говяжий язык','65 г'],['Картофель','50 г'],['Овощи','55 г'],['Яйцо','30 г'],['Заправка','35 г'],['Зелень','5 г']],photos:['https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=88','https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=85','https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1200&q=85']},
+pizza:{category:'Фирменное · итальянское настроение',description:'Пицца с выразительным сырным вкусом и сливочными нотами. Отличный вариант для компании.',weight:'420 г',time:'15–20 мин',energy:'≈ 980 ккал',rating:'4.9',allergens:'Содержит глютен и молочные продукты. Возможны другие аллергены в зависимости от рецепта.',ingredients:[['Тесто пшеничное','210 г'],['Сыр горгонзола','55 г'],['Моцарелла','70 г'],['Сливочный соус','45 г'],['Груша / добавка','30 г'],['Травы','10 г']],photos:['https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=1400&q=88','https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=85','https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=1200&q=85']},
+dessert:{category:'Десерты · своя кондитерская',description:'Десерт дня из собственной кондитерской. Конкретный вкус и наличие лучше уточнить у команды ресторана.',weight:'150 г',time:'Подача 3–5 мин',energy:'≈ 390 ккал',rating:'4.9',allergens:'Состав и аллергены зависят от десерта дня; обязательно уточнить перед заказом.',ingredients:[['Основа десерта','70 г'],['Крем','45 г'],['Ягоды / декор','20 г'],['Соус','15 г']],photos:['https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=1400&q=88','https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1200&q=85','https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=1200&q=85']},
+cake:{category:'Десерты · кондитерская',description:'Фирменный торт — сладкий финал семейного обеда или праздничной встречи.',weight:'160 г',time:'Подача 3–5 мин',energy:'≈ 440 ккал',rating:'4.9',allergens:'Может содержать глютен, яйца, молочные продукты и орехи. Состав требуется уточнить.',ingredients:[['Бисквит','65 г'],['Крем','60 г'],['Ягоды / декор','20 г'],['Сироп','15 г']],photos:['https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1400&q=88','https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=1200&q=85','https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=1200&q=85']},
+pasta:{category:'Основные блюда · паста',description:'Паста дня с сезонными ингредиентами и соусом. Рецепт и доступность меняются по предложению кухни.',weight:'320 г',time:'12–18 мин',energy:'≈ 620 ккал',rating:'4.8',allergens:'Возможны глютен, молочные продукты и яйца; зависит от рецепта.',ingredients:[['Паста','180 г'],['Соус','85 г'],['Сыр','25 г'],['Овощи и зелень','30 г']],photos:['https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=1400&q=88','https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=1200&q=85','https://images.unsplash.com/photo- pasta?auto=format&fit=crop&w=1200&q=85']}
+};
+const detailOverlay=document.getElementById('detailOverlay');let activeDish=null;
+function openDish(card){const id=card.dataset.id;const info=dishDetails[id];if(!info)return;activeDish=card;document.getElementById('detailCategory').textContent=info.category;document.getElementById('detailTitle').textContent=card.dataset.name;document.getElementById('detailDescription').textContent=info.description;document.getElementById('detailPrice').textContent=money(+card.dataset.price);document.getElementById('detailRating').innerHTML='★★★★★<small>'+info.rating+' · демонстрационная оценка</small>';document.getElementById('detailWeight').textContent=info.weight;document.getElementById('detailTime').textContent=info.time;document.getElementById('detailEnergy').textContent=info.energy;document.getElementById('detailAllergens').textContent=info.allergens;document.getElementById('detailIngredients').innerHTML=info.ingredients.map(x=>'<div class="ingredient"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');const thumbs=document.getElementById('detailThumbs');thumbs.innerHTML=info.photos.map((src,i)=>'<button class="detail-thumb '+(!i?'active':'')+'" data-photo="'+i+'" aria-label="Фото '+(i+1)+'"><img src="'+src+'" alt=""></button>').join('');const main=document.getElementById('detailMainImage');main.src=info.photos[0];main.alt=card.dataset.name;document.getElementById('detailPhotoCount').textContent='01 / '+String(info.photos.length).padStart(2,'0');thumbs.querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=+b.dataset.photo;main.style.opacity='.25';setTimeout(()=>{main.src=info.photos[n];main.style.opacity='1'},130);thumbs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('detailPhotoCount').textContent=String(n+1).padStart(2,'0')+' / '+String(info.photos.length).padStart(2,'0')});document.getElementById('detailAdd').textContent='Добавить в заказ · '+money(+card.dataset.price);detailOverlay.classList.add('open');detailOverlay.setAttribute('aria-hidden','false');document.body.classList.add('detail-lock');document.getElementById('detailClose').focus()}
+function closeDish(){detailOverlay.classList.remove('open');detailOverlay.setAttribute('aria-hidden','true');document.body.classList.remove('detail-lock')}
+document.querySelectorAll('.dish').forEach(card=>{card.setAttribute('tabindex','0');card.setAttribute('role','button');card.setAttribute('aria-label','Открыть подробности: '+card.dataset.name);card.addEventListener('click',()=>openDish(card));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDish(card)}});card.querySelector('.add-btn').addEventListener('click',e=>{e.stopPropagation();addItem(card.dataset.name,+card.dataset.price)})});
+document.getElementById('detailClose').onclick=closeDish;detailOverlay.addEventListener('click',e=>{if(e.target===detailOverlay)closeDish()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&detailOverlay.classList.contains('open'))closeDish()});document.getElementById('detailAdd').onclick=()=>{if(!activeDish)return;addItem(activeDish.dataset.name,+activeDish.dataset.price);closeDish();bg.classList.add('open')};
+
 const bg=document.getElementById('drawerBg');document.getElementById('openCart').onclick=()=>bg.classList.add('open');document.getElementById('closeCart').onclick=()=>bg.classList.remove('open');bg.addEventListener('click',e=>{if(e.target===bg)bg.classList.remove('open')});
 function updateCombo(){const main=document.querySelector('input[name="main"]:checked');const people=+document.querySelector('input[name="people"]:checked').value;const extras=[...document.querySelectorAll('.extra:checked')];const base=+main.dataset.price;const extraTotal=extras.reduce((s,x)=>s+(+x.dataset.price),0);const total=(base+extraTotal)*people;document.getElementById('comboTotal').textContent=money(total);document.getElementById('perPerson').textContent=money(total/people)+' на гостя';const mainNames={pelmeni:'Фирменные пельмени',ribeye:'Рибай',seabass:'Сибас',pizza:'Пицца с горгонзолой'};document.getElementById('comboSummary').innerHTML='• '+mainNames[main.value]+'<br>'+extras.map(x=>'• '+x.value).join('<br>')+(extras.length?'<br>':'')+'• '+people+' '+(people===1?'гость':people<5?'гостя':'гостей');return {total,people,name:'Комбинация: '+mainNames[main.value]+(extras.length?' + '+extras.map(x=>x.value).join(', '):''),price:base+extraTotal}}
 document.querySelectorAll('input[name="main"],input[name="people"],.extra').forEach(x=>x.addEventListener('change',updateCombo));document.getElementById('addCombo').onclick=()=>{const c=updateCombo();addItem(c.name,c.price);bg.classList.add('open')};updateCombo();
