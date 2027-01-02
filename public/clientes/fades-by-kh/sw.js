@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fades-by-kh-pwa-v3';
+const CACHE_NAME = 'fades-by-kh-pwa-v4';
 const APP_SCOPE = new URL('./', self.location).pathname;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
