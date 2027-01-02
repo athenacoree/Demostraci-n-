@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111110">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fades by KH">
 <meta name="description" content="Fades by KH — barbering in Petersham, Sydney. Explore the shop and call to check appointment availability.">
 <title>Fades by KH — Sharp cuts. Clean fades.</title>
 
@@ -350,4 +357,10 @@ document.getElementById('booking-form').addEventListener('submit',e=>{e.preventD
 })();
 </script><script>
 (()=>{const modal=document.getElementById('visit-modal');const open=()=>{modal.classList.add('open');modal.setAttribute('aria-hidden','false');window.lockGlassPage?.()};const close=()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true');window.unlockGlassPage?.()};['nav-visit','booking-visit'].forEach(id=>document.getElementById(id)?.addEventListener('click',open));document.getElementById('visit-close').addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close()});document.getElementById('nav-services')?.addEventListener('click',()=>{document.getElementById('service-modal').classList.add('open');document.getElementById('service-modal').setAttribute('aria-hidden','false');window.lockGlassPage?.()});const book=()=>document.getElementById('open-general-booking').click();['nav-book','hero-book'].forEach(id=>document.getElementById(id)?.addEventListener('click',book));document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});})();
+</script><script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(error => console.warn("PWA setup could not be completed:", error));
+  });
+}
 </script></body></html>
