@@ -1,11 +1,14 @@
-const CACHE_NAME = 'fades-by-kh-pwa-v1';
+const CACHE_NAME = 'fades-by-kh-pwa-v2';
 const APP_SCOPE = new URL('./', self.location).pathname;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll([APP_SCOPE, APP_SCOPE + 'index.html', APP_SCOPE + 'manifest.webmanifest', APP_SCOPE + 'icon.svg']);
-    await self.skipWaiting();
+    if (!self.registration.active) await self.skipWaiting();
   })());
+});
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
