@@ -1,13 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#f3f0e9"/>
-<g fill="none" stroke="#111110" stroke-linecap="round" stroke-linejoin="round">
-<!-- scissors -->
-<circle cx="112" cy="365" r="48" stroke-width="25"/>
-<circle cx="218" cy="365" r="48" stroke-width="25"/>
-<path d="M146 331 360 112M184 331 390 176" stroke-width="25"/>
-<circle cx="165" cy="330" r="13" fill="#111110" stroke="none"/>
-<!-- comb -->
-<path d="M280 270 428 418" stroke-width="28"/>
-<path d="m259 291 29-29 160 160-29 29z" stroke-width="18" fill="#f3f0e9"/>
-<path d="m293 288 23-23m-6 52 23-23m-6 52 23-23m-6 52 23-23m-6 52 23-23" stroke-width="13"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="104" fill="#080808"/>
+<g fill="none" stroke="#fff" stroke-width="23" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="116" cy="370" r="48"/>
+<circle cx="222" cy="370" r="48"/>
+<path d="M151 336 363 116M187 337 397 183"/>
+<path d="M281 272 429 420"/>
+<path d="m263 291 29-29 157 157-29 29z"/>
+<path d="m296 289 23-23m-6 52 23-23m-6 52 23-23m-6 52 23-23m-6 52 23-23" stroke-width="13"/>
+</g>
+<circle cx="169" cy="336" r="11" fill="#fff"/>
+</svg>
