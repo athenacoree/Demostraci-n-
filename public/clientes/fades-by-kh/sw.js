@@ -1,9 +1,9 @@
-const CACHE_NAME = 'fades-by-kh-pwa-v4';
+const CACHE_NAME = 'fades-by-kh-pwa-v5';
 const APP_SCOPE = new URL('./', self.location).pathname;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll([APP_SCOPE, APP_SCOPE + 'index.html', APP_SCOPE + 'manifest.webmanifest', APP_SCOPE + 'icon.svg?v=3']);
+    await cache.addAll([APP_SCOPE, APP_SCOPE + 'index.html', APP_SCOPE + 'manifest.webmanifest', APP_SCOPE + 'icon.svg?v=4']);
     if (!self.registration.active) await self.skipWaiting();
   })());
 });
