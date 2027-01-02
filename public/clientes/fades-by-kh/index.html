@@ -291,8 +291,21 @@ body.modal-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden;overs
 .nav-info-button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:8px 0}
 .nav-info-button:hover{text-decoration:underline;text-underline-offset:5px}
 @media(max-width:760px){.info-modal{padding:23px 17px;border-radius:25px}.info-modal h2{font-size:30px}.info-map{height:200px}.faq{padding:48px 0 58px}}
+
+/* Install app and update controls */
+.pwa-install-chip{position:fixed;z-index:90;top:calc(env(safe-area-inset-top,0px) + 145px);right:14px;display:none;align-items:center;gap:10px;padding:11px 15px 11px 12px;border:1px solid rgba(255,255,255,.9);border-radius:999px;background:rgba(250,248,242,.88);color:#111;box-shadow:0 12px 32px rgba(0,0,0,.17),inset 0 1px 0 #fff;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:11px;font-weight:700}
+.pwa-install-chip.visible{display:flex}.pwa-install-chip .pwa-mini-icon{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:#111;color:#fff;font-size:16px}
+.pwa-install-hide{border:0;background:rgba(0,0,0,.07);width:25px;height:25px;border-radius:50%;font-size:15px;line-height:1}
+.pwa-footer-link{border:0;background:transparent;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer;font:inherit;font-size:12px;padding:8px 0}
+.pwa-update-toast{position:fixed;z-index:180;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translate(-50%,20px);opacity:0;pointer-events:none;width:min(440px,calc(100% - 28px));padding:15px 16px;border:1px solid rgba(255,255,255,.85);border-radius:22px;background:rgba(25,25,24,.92);color:#fff;box-shadow:0 18px 55px rgba(0,0,0,.3);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:.25s}
+.pwa-update-toast.visible{opacity:1;transform:translate(-50%,0);pointer-events:auto}.pwa-update-toast p{font-size:12px;margin:0 0 9px;color:#e5e1d8}.pwa-update-toast button{border:0;border-radius:999px;background:#e6d7bf;color:#111;padding:9px 15px;font-weight:700;font-size:11px}
+.pwa-help{position:fixed;inset:0;z-index:190;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,16,17,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pwa-help.open{display:flex}.pwa-help-card{position:relative;width:min(440px,100%);padding:27px;border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(230,226,216,.9));border:1px solid white;box-shadow:0 30px 90px rgba(0,0,0,.3)}
+.pwa-help-card h2{font:500 30px/1.1 var(--serif);margin:8px 38px 12px 0}.pwa-help-card p{font-size:13px;color:#625f58;line-height:1.7}.pwa-help-close{position:absolute;right:17px;top:17px;width:36px;height:36px;border:0;border-radius:50%;background:#fff;font-size:20px}
+@media(max-width:760px){.pwa-install-chip{top:calc(env(safe-area-inset-top,0px) + 150px);right:10px;padding:9px 11px;font-size:10px}.pwa-install-chip .pwa-mini-icon{width:26px;height:26px}}
 </style></head>
 <body>
+<button class="pwa-install-chip" id="pwa-install-chip" type="button" aria-label="Install Fades by KH"><span class="pwa-mini-icon">✂</span><span>Install app</span><button class="pwa-install-hide" id="pwa-install-hide" type="button" aria-label="Hide install button">×</button></button>
 <div class="preview">Independent website concept · Not an official website</div>
 <div class="wrap">
 <header class="nav"><a class="brand" href="#top">FADES <span>BY KH</span></a><nav class="navlinks"><a href="#gallery">Gallery</a><button class="nav-info-button" id="nav-services" type="button">Services</button><button class="nav-info-button" id="nav-visit" type="button">Find us</button><button class="pill" id="nav-book" type="button">Book an appointment ↗</button></nav></header>
@@ -332,7 +345,7 @@ body.modal-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden;overs
 <details class="faq-item"><summary>What are the opening hours?</summary><p>The hours shown in this preview come from public directory listings and should be confirmed directly with the shop, especially on public holidays.</p></details>
 <details class="faq-item"><summary>Can I ask for a particular haircut or fade?</summary><p>Yes. You can describe the style you want or show a reference photo to the barber. Ask the shop about the available options.</p></details>
 <details class="faq-item"><summary>Are the photos on this page actual shop photos?</summary><p>No. The gallery uses illustrative stock photos for this independent concept. Owner-approved business photos should replace them before official publication.</p></details>
-</div></section><div class="info-modal-backdrop" id="visit-modal" aria-hidden="true"><section class="info-modal" role="dialog" aria-modal="true" aria-labelledby="visit-modal-title"><button class="info-close" id="visit-close" type="button" aria-label="Close">×</button><div class="eyebrow">Plan your visit</div><h2 id="visit-modal-title">Hours &amp; location.</h2><div class="info-card"><h3>Opening hours</h3><div class="hours"><span>Monday</span><b>9:00 am – 6:00 pm</b><span>Tuesday</span><b>9:00 am – 6:00 pm</b><span>Wednesday</span><b>9:00 am – 6:00 pm</b><span>Thursday</span><b>9:00 am – 7:00 pm</b><span>Friday</span><b>9:00 am – 6:00 pm</b><span>Saturday</span><b>8:30 am – 5:30 pm</b><span>Sunday</span><b>8:30 am – 4:00 pm</b></div><p>Hours are from public directory listings. Confirm directly with the shop.</p></div><div class="info-card"><h3>Find the shop</h3><p>Unit 1, 78 New Canterbury Road<br>Petersham NSW 2049, Australia<br><b>0452 115 157</b></p><iframe class="info-map" title="Fades by KH location map" loading="lazy" src="https://maps.google.com/maps?q=Unit%201%2F78%20New%20Canterbury%20Road%2C%20Petersham%20NSW%202049%2C%20Australia&t=k&z=18&output=embed"></iframe><p><a class="pill" href="https://www.google.com/maps/search/?api=1&amp;query=Unit+1%2F78+New+Canterbury+Road%2C+Petersham+NSW+2049" target="_blank" rel="noopener">Open directions ↗</a> <a class="pill" href="tel:+61452115157">Call the shop</a></p></div></section></div><footer class="footer"><b>FADES BY KH</b><span>Independent concept preview · Petersham, Sydney</span><div class="source-note">Gallery photos are illustrative Unsplash images, not verified photos of this business. Replace them with owner-approved photos before official publication. Confirm business details, opening hours and the exact map pin with the owner.</div></footer>
+</div></section><div class="pwa-update-toast" id="pwa-update-toast" role="status"><p>A new version of Fades by KH is ready.</p><button id="pwa-update-reload" type="button">Update now</button></div><div class="pwa-help" id="pwa-help" aria-hidden="true"><section class="pwa-help-card" role="dialog" aria-modal="true" aria-labelledby="pwa-help-title"><button class="pwa-help-close" id="pwa-help-close" type="button" aria-label="Close">×</button><div class="eyebrow">Fades by KH app</div><h2 id="pwa-help-title">Install the app.</h2><p id="pwa-help-copy">Install Fades by KH for quick access from your home screen.</p><p><b>Android / Chrome:</b> tap the browser menu ⋮ and choose “Install app” or “Add to Home screen”.</p><p><b>iPhone / Safari:</b> tap Share, then “Add to Home Screen”.</p></section></div><div class="info-modal-backdrop" id="visit-modal" aria-hidden="true"><section class="info-modal" role="dialog" aria-modal="true" aria-labelledby="visit-modal-title"><button class="info-close" id="visit-close" type="button" aria-label="Close">×</button><div class="eyebrow">Plan your visit</div><h2 id="visit-modal-title">Hours &amp; location.</h2><div class="info-card"><h3>Opening hours</h3><div class="hours"><span>Monday</span><b>9:00 am – 6:00 pm</b><span>Tuesday</span><b>9:00 am – 6:00 pm</b><span>Wednesday</span><b>9:00 am – 6:00 pm</b><span>Thursday</span><b>9:00 am – 7:00 pm</b><span>Friday</span><b>9:00 am – 6:00 pm</b><span>Saturday</span><b>8:30 am – 5:30 pm</b><span>Sunday</span><b>8:30 am – 4:00 pm</b></div><p>Hours are from public directory listings. Confirm directly with the shop.</p></div><div class="info-card"><h3>Find the shop</h3><p>Unit 1, 78 New Canterbury Road<br>Petersham NSW 2049, Australia<br><b>0452 115 157</b></p><iframe class="info-map" title="Fades by KH location map" loading="lazy" src="https://maps.google.com/maps?q=Unit%201%2F78%20New%20Canterbury%20Road%2C%20Petersham%20NSW%202049%2C%20Australia&t=k&z=18&output=embed"></iframe><p><a class="pill" href="https://www.google.com/maps/search/?api=1&amp;query=Unit+1%2F78+New+Canterbury+Road%2C+Petersham+NSW+2049" target="_blank" rel="noopener">Open directions ↗</a> <a class="pill" href="tel:+61452115157">Call the shop</a></p></div></section></div><footer class="footer"><b>FADES BY KH</b><span>Independent concept preview · Petersham, Sydney</span><div class="source-note">Gallery photos are illustrative Unsplash images, not verified photos of this business. Replace them with owner-approved photos before official publication. Confirm business details, opening hours and the exact map pin with the owner.</div><div class="pwa-footer-install"><button class="pwa-footer-link" id="pwa-footer-install" type="button">Install Fades by KH app</button></div></footer>
 </div>
 <script>
 (()=>{
@@ -358,9 +371,44 @@ document.getElementById('booking-form').addEventListener('submit',e=>{e.preventD
 </script><script>
 (()=>{const modal=document.getElementById('visit-modal');const open=()=>{modal.classList.add('open');modal.setAttribute('aria-hidden','false');window.lockGlassPage?.()};const close=()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true');window.unlockGlassPage?.()};['nav-visit','booking-visit'].forEach(id=>document.getElementById(id)?.addEventListener('click',open));document.getElementById('visit-close').addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close()});document.getElementById('nav-services')?.addEventListener('click',()=>{document.getElementById('service-modal').classList.add('open');document.getElementById('service-modal').setAttribute('aria-hidden','false');window.lockGlassPage?.()});const book=()=>document.getElementById('open-general-booking').click();['nav-book','hero-book'].forEach(id=>document.getElementById(id)?.addEventListener('click',book));document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});})();
 </script><script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(error => console.warn("PWA setup could not be completed:", error));
+(()=> {
+ const installBtn=document.getElementById('pwa-install-chip');
+ const hideBtn=document.getElementById('pwa-install-hide');
+ const footerBtn=document.getElementById('pwa-footer-install');
+ const help=document.getElementById('pwa-help');
+ const helpClose=document.getElementById('pwa-help-close');
+ const toast=document.getElementById('pwa-update-toast');
+ const reloadBtn=document.getElementById('pwa-update-reload');
+ let installPrompt=null, registration=null, updateReady=false;
+ const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ const showInstall=()=>{if(!standalone()&&!localStorage.getItem('fades-install-hidden'))installBtn.classList.add('visible')};
+ const hideInstall=()=>{installBtn.classList.remove('visible');localStorage.setItem('fades-install-hidden','1')};
+ const showHelp=()=>{document.getElementById('pwa-help-copy').textContent=installPrompt?'Your browser can install this app. Continue to confirm installation.':'If automatic installation is not offered, use your browser menu to add this site to your home screen.';help.classList.add('open');help.setAttribute('aria-hidden','false')};
+ const closeHelp=()=>{help.classList.remove('open');help.setAttribute('aria-hidden','true')};
+ const install=async()=>{if(standalone())return;if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;if(choice.outcome==='accepted'){installBtn.classList.remove('visible');closeHelp()}}else showHelp()};
+ installBtn.addEventListener('click',install);
+ hideBtn.addEventListener('click',e=>{e.stopPropagation();hideInstall()});
+ footerBtn.addEventListener('click',()=>{if(installPrompt)install();else showHelp()});
+ helpClose.addEventListener('click',closeHelp);help.addEventListener('click',e=>{if(e.target===help)closeHelp()});
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;showInstall()});
+ window.addEventListener('appinstalled',()=>{installPrompt=null;installBtn.classList.remove('visible');localStorage.removeItem('fades-install-hidden')});
+ if(standalone())installBtn.classList.remove('visible');else showInstall();
+ if('serviceWorker' in navigator){
+  window.addEventListener('load',async()=>{
+   try{
+    registration=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+    const notify=()=>{updateReady=true;toast.classList.add('visible')};
+    if(registration.waiting)notify();
+    registration.addEventListener('updatefound',()=>{
+     const worker=registration.installing;
+     worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)notify()});
+    });
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!window.__fadesReloading){window.__fadesReloading=true;notify()}});
+    setInterval(()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})},60*60*1000);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')registration.update().catch(()=>{})});
+   }catch(error){console.warn('PWA setup could not be completed:',error)}
   });
-}
+ }
+ reloadBtn.addEventListener('click',()=>{if(registration?.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});window.location.reload()});
+})();
 </script></body></html>
